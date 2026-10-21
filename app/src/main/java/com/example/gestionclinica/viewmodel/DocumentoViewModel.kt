@@ -1,34 +1,33 @@
 package com.example.gestionclinica.viewmodel
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.gestionclinica.data.DocumentoDao
 import com.example.gestionclinica.model.Documento
 import com.example.gestionclinica.model.EspecificacionDocumento
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-class DocumentoViewModel : ViewModel() {
-    // CAMPOS GENERALES
-    var tipo by mutableStateOf("")
+class DocumentoViewModel(private val documentoDao: DocumentoDao) : ViewModel() {
+    val documentos = mutableStateListOf<Documento>()
+    var documentoSeleccionado by mutableStateOf<Documento?>(null)
         private set
+
     var funcionarioId by mutableStateOf<Int?>(null)
-        private set
-    var estado by mutableStateOf("")
-        private set
+    var tipo by mutableStateOf("Laboral")
+    var estado by mutableStateOf("Vigente")
+    var errorFuncionario by mutableStateOf<String?>(null)
 
-    // CAMPOS ESPECÍFICOS: Laboral
+    // Variables de estado para los campos dinámicos del formulario
     var subtipoLaboral by mutableStateOf("")
         private set
-
-    // CAMPOS ESPECÍFICOS: Permiso
     var tipoSolicitud by mutableStateOf("")
-        private set
-    var respaldo by mutableStateOf("")
         private set
     var fechaInicio by mutableStateOf("")
         private set
@@ -36,104 +35,70 @@ class DocumentoViewModel : ViewModel() {
         private set
     var estadoAprobacion by mutableStateOf("")
         private set
-
-    // CAMPOS ESPECÍFICOS: Capacitacion
-    var nombreCurso by mutableStateOf("")
+    var respaldo by mutableStateOf("")
         private set
-    var certificadoRespaldo by mutableStateOf("")
+    var nombreCurso by mutableStateOf("")
         private set
     var cantidadHoras by mutableStateOf("")
         private set
-    var estadoValidacion by mutableStateOf("")
+    var certificadoRespaldo by mutableStateOf("")
+        private set
+    var estadoValidacion by mutableStateOf("") // <- Campo agregado
         private set
 
-    // ERRORES Y MENSAJES
-    var errorTipo by mutableStateOf<String?>(null)
-        private set
-    var errorFuncionario by mutableStateOf<String?>(null)
-        private set
-    var errorEstado by mutableStateOf<String?>(null)
-        private set
-    var mensajeExito by mutableStateOf<String?>(null)
-        private set
-
-    val documentos = mutableStateListOf<Documento>()
-    var documentoSeleccionado by mutableStateOf<Documento?>(null)
-        private set
-
-    // MÉTODOS DE CAMBIO GENERALES
-    fun cambiarTipo(valor: String) { tipo = valor; errorTipo = null }
-    fun cambiarFuncionario(id: Int?) { funcionarioId = id; errorFuncionario = null }
-    fun cambiarEstado(valor: String) { estado = valor; errorEstado = null }
-
-    // MÉTODOS DE CAMBIO ESPECÍFICOS
+    // Funciones para actualizar el estado desde la UI
     fun cambiarSubtipoLaboral(valor: String) { subtipoLaboral = valor }
     fun cambiarTipoSolicitud(valor: String) { tipoSolicitud = valor }
-    fun cambiarRespaldo(valor: String) { respaldo = valor }
     fun cambiarFechaInicio(valor: String) { fechaInicio = valor }
     fun cambiarFechaFin(valor: String) { fechaFin = valor }
     fun cambiarEstadoAprobacion(valor: String) { estadoAprobacion = valor }
+    fun cambiarRespaldo(valor: String) { respaldo = valor }
     fun cambiarNombreCurso(valor: String) { nombreCurso = valor }
-    fun cambiarCertificadoRespaldo(valor: String) { certificadoRespaldo = valor }
     fun cambiarCantidadHoras(valor: String) { cantidadHoras = valor }
-    fun cambiarEstadoValidacion(valor: String) { estadoValidacion = valor }
+    fun cambiarCertificadoRespaldo(valor: String) { certificadoRespaldo = valor }
+    fun cambiarEstadoValidacion(valor: String) { estadoValidacion = valor } // <- Función agregada
 
-    fun seleccionarDocumento(documento: Documento) {
-        documentoSeleccionado = documento
+    fun cargarDocumentosFuncionario(id: Int) {
+        viewModelScope.launch {
+            documentos.clear()
+            documentos.addAll(documentoDao.obtenerPorFuncionario(id))
+        }
     }
 
-    fun obtenerDocumentosPorFuncionario(idFuncionario: Int): List<Documento> {
-        return documentos.filter { it.funcionarioId == idFuncionario }
+    fun seleccionarDocumento(documento: Documento) { documentoSeleccionado = documento }
+
+    fun prepararRegistroParaFuncionario(id: Int) {
+        funcionarioId = id
+        tipo = "Laboral"
+        estado = "Vigente"
+        errorFuncionario = null
+        // Limpiar campos
+        subtipoLaboral = ""; tipoSolicitud = ""; fechaInicio = ""; fechaFin = ""
+        estadoAprobacion = ""; respaldo = ""; nombreCurso = ""; cantidadHoras = ""; certificadoRespaldo = ""
+        estadoValidacion = ""
     }
 
-    fun prepararRegistroParaFuncionario(idFuncionario: Int) {
-        limpiarFormulario()
-        funcionarioId = idFuncionario
-    }
+    fun cambiarFuncionario(id: Int?) { funcionarioId = id; errorFuncionario = null }
+    fun cambiarTipo(nuevoTipo: String) { tipo = nuevoTipo }
+    fun cambiarEstado(nuevoEstado: String) { estado = nuevoEstado }
 
-    fun limpiarFormulario() {
-        tipo = ""; funcionarioId = null; estado = ""
-        subtipoLaboral = ""
-        tipoSolicitud = ""; respaldo = ""; fechaInicio = ""; fechaFin = ""; estadoAprobacion = ""
-        nombreCurso = ""; certificadoRespaldo = ""; cantidadHoras = ""; estadoValidacion = ""
-        errorTipo = null; errorFuncionario = null; errorEstado = null; mensajeExito = null
-    }
-
-    @RequiresApi(Build.VERSION_CODES.O)
-    fun guardarDocumento(usuarioLogueadoId: Int = 1): Boolean {
-        if (tipo.isBlank()) { errorTipo = "Requerido"; return false }
-        if (funcionarioId == null) { errorFuncionario = "Requerido"; return false }
-        if (estado.isBlank()) { errorEstado = "Requerido"; return false }
+    fun guardarDocumento(onGuardado: () -> Unit) {
+        if (funcionarioId == null) { errorFuncionario = "El ID no puede estar vacío"; return }
 
         val especificacion = when (tipo) {
-            "Laboral" -> EspecificacionDocumento.Laboral(subtipo = subtipoLaboral)
-            "Permiso" -> EspecificacionDocumento.Permiso(
-                tipoSolicitud = tipoSolicitud,
-                respaldo = respaldo,
-                fechaInicio = fechaInicio,
-                fechaFin = fechaFin,
-                estadoAprobacion = estadoAprobacion
-            )
-            "Capacitacion" -> EspecificacionDocumento.Capacitacion(
-                nombreCurso = nombreCurso,
-                certificadoRespaldo = certificadoRespaldo,
-                cantidadHoras = cantidadHoras.toIntOrNull() ?: 0,
-                estadoValidacion = estadoValidacion
-            )
+            "Laboral" -> EspecificacionDocumento.Laboral(subtipoLaboral)
+            "Permiso" -> EspecificacionDocumento.Permiso(tipoSolicitud, respaldo, fechaInicio, fechaFin, estadoAprobacion)
+            "Capacitacion" -> EspecificacionDocumento.Capacitacion(nombreCurso, certificadoRespaldo, cantidadHoras.toIntOrNull() ?: 0, estadoValidacion)
             else -> EspecificacionDocumento.General
         }
 
-        val nuevoDocumento = Documento(
-            id = documentos.size + 1,
-            funcionarioId = funcionarioId!!,
-            usuarioCargaId = usuarioLogueadoId,
-            fechaCarga = LocalDate.now().format(DateTimeFormatter.ISO_DATE),
-            estado = estado,
-            clasificacion = especificacion
-        )
+        val fechaActual = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+        val nuevoDoc = Documento(funcionarioId = funcionarioId!!, usuarioCargaId = 1, fechaCarga = fechaActual, estado = estado, clasificacion = especificacion)
 
-        documentos.add(nuevoDocumento)
-        documentoSeleccionado = nuevoDocumento
-        return true
+        viewModelScope.launch {
+            val idGenerado = documentoDao.insertarDocumento(nuevoDoc)
+            documentoSeleccionado = nuevoDoc.copy(id = idGenerado.toInt())
+            onGuardado()
+        }
     }
 }

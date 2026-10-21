@@ -138,7 +138,7 @@ fun RegistroDocumentoScreen(
 
         Button(
             onClick = {
-                if (viewModel.guardarDocumento()) onDocumentoGuardado()
+                viewModel.guardarDocumento(onGuardado = onDocumentoGuardado)
             },
             modifier = Modifier.fillMaxWidth()
         ) {

@@ -7,30 +7,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.gestionclinica.data.AppDatabase
 import com.example.gestionclinica.navigation.AppNavigation
-import com.example.gestionclinica.viewmodel.DocumentoViewModel
 
 class MainActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Inicializamos la base de datos de Room
+        val database = AppDatabase.getDatabase(applicationContext)
+
         setContent {
-
-            MaterialTheme {
-
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-
-                    val documentoViewModel: DocumentoViewModel = viewModel()
-
-                    AppNavigation(
-                        viewModel = documentoViewModel
-                    )
-                }
+            // Usamos Surface directamente sin el tema personalizado
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                // Pasamos la conexión a toda la app
+                AppNavigation(database = database)
             }
         }
     }

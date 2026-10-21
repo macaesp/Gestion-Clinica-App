@@ -1,7 +1,12 @@
 package com.example.gestionclinica.model
 
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "funcionarios")
 data class Funcionario(
-    val id: Int,
+    @PrimaryKey(autoGenerate = true)
+    val id: Int = 0,
     val rut: String,
     val nombre: String,
     val centroSalud: String,

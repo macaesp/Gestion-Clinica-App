@@ -2,10 +2,13 @@ package com.example.gestionclinica.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.gestionclinica.data.AppDatabase
 import com.example.gestionclinica.ui.screens.*
 import com.example.gestionclinica.viewmodel.AuthViewModel
 import com.example.gestionclinica.viewmodel.DocumentoViewModel
@@ -13,13 +16,28 @@ import com.example.gestionclinica.viewmodel.FuncionarioViewModel
 import com.example.gestionclinica.viewmodel.TrazabilidadViewModel
 
 @Composable
-fun AppNavigation(
-    viewModel: DocumentoViewModel
-) {
+fun AppNavigation(database: AppDatabase) {
     val navController = rememberNavController()
-    val funcionarioViewModel: FuncionarioViewModel = viewModel()
-    val authViewModel: AuthViewModel = viewModel()
-    val trazabilidadViewModel: TrazabilidadViewModel = viewModel() // NUEVO
+
+    // 1. Creamos el Factory para inyectar los DAOs en los ViewModels
+    val factory = object : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return when {
+                modelClass.isAssignableFrom(AuthViewModel::class.java) -> AuthViewModel(database.usuarioDao()) as T
+                modelClass.isAssignableFrom(FuncionarioViewModel::class.java) -> FuncionarioViewModel(database.funcionarioDao()) as T
+                modelClass.isAssignableFrom(DocumentoViewModel::class.java) -> DocumentoViewModel(database.documentoDao()) as T
+                modelClass.isAssignableFrom(TrazabilidadViewModel::class.java) -> TrazabilidadViewModel(database.trazabilidadDao()) as T
+                else -> throw IllegalArgumentException("Clase ViewModel desconocida")
+            }
+        }
+    }
+
+    // 2. Instanciamos los ViewModels usando el Factory
+    val authViewModel: AuthViewModel = viewModel(factory = factory)
+    val funcionarioViewModel: FuncionarioViewModel = viewModel(factory = factory)
+    val viewModel: DocumentoViewModel = viewModel(factory = factory)
+    val trazabilidadViewModel: TrazabilidadViewModel = viewModel(factory = factory)
 
     NavHost(navController = navController, startDestination = "login") {
         composable("login") {
@@ -36,7 +54,7 @@ fun AppNavigation(
                 onVerFuncionarios = { navController.navigate("funcionarios") },
                 onRegistrarDocumento = { navController.navigate("registro") },
                 onVerDocumentos = { navController.navigate("documentos") },
-                onVerTrazabilidad = { navController.navigate("trazabilidad") }, // NUEVA RUTA
+                onVerTrazabilidad = { navController.navigate("trazabilidad") },
                 onLogout = { navController.navigate("login") { popUpTo(0) } }
             )
         }
@@ -75,9 +93,8 @@ fun AppNavigation(
         }
         composable("registro") {
             RegistroDocumentoScreen(
-                viewModel = viewModel,
+                viewModel = viewModel,// <- Posible línea faltante
                 onDocumentoGuardado = {
-                    // AQUÍ REGISTRAMOS LA CREACIÓN
                     val idUsuario = authViewModel.usuarioActual?.id ?: 0
                     val docNuevo = viewModel.documentoSeleccionado
                     if (docNuevo != null) {
@@ -93,11 +110,10 @@ fun AppNavigation(
             )
         }
         composable("detalle") {
-            // AQUÍ REGISTRAMOS LA CONSULTA (Lectura)
             val docActual = viewModel.documentoSeleccionado
             val idUsuario = authViewModel.usuarioActual?.id ?: 0
 
-            LaunchedEffect(docActual?.id) { // Solo se dispara una vez al abrir el documento
+            LaunchedEffect(docActual?.id) {
                 if (docActual != null) {
                     trazabilidadViewModel.registrarAccion(
                         documentoId = docActual.id,
