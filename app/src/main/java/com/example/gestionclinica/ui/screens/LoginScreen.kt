@@ -54,7 +54,7 @@ fun LoginScreen(
 
         Button(
             onClick = {
-                if (authViewModel.login()) {
+                authViewModel.login {
                     onLoginSuccess()
                 }
             },

@@ -1,5 +1,7 @@
 package com.example.gestionclinica.navigation
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.ViewModel
@@ -14,7 +16,9 @@ import com.example.gestionclinica.viewmodel.AuthViewModel
 import com.example.gestionclinica.viewmodel.DocumentoViewModel
 import com.example.gestionclinica.viewmodel.FuncionarioViewModel
 import com.example.gestionclinica.viewmodel.TrazabilidadViewModel
+import com.example.gestionclinica.ui.screens.RegistroDocumentoScreen
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun AppNavigation(database: AppDatabase) {
     val navController = rememberNavController()
@@ -58,14 +62,10 @@ fun AppNavigation(database: AppDatabase) {
                 onLogout = { navController.navigate("login") { popUpTo(0) } }
             )
         }
-        composable("funcionarios") {
+        composable(route = "funcionarios") {
             FuncionariosScreen(
                 viewModel = funcionarioViewModel,
-                onFuncionarioClick = { funcionario ->
-                    funcionarioViewModel.seleccionarFuncionario(funcionario)
-                    navController.navigate("expediente")
-                },
-                onVolver = { navController.popBackStack() }
+                navController = navController
             )
         }
         composable("expediente") {
@@ -129,12 +129,13 @@ fun AppNavigation(database: AppDatabase) {
                 onVolver = { navController.popBackStack() }
             )
         }
-        composable("documentos") {
+        composable(route = "documentos") {
             ListaDocumentosScreen(
-                viewModel = viewModel,
+                viewModel = viewModel, // (o documentoViewModel, según el nombre que uses aquí)
+                funcionarioFiltroId = null, // <-- AGREGA ESTA LÍNEA
                 onDocumentoClick = { documento ->
                     viewModel.seleccionarDocumento(documento)
-                    navController.navigate("detalle")
+                    navController.navigate(route = "detalle")
                 },
                 onVolver = { navController.popBackStack() }
             )
