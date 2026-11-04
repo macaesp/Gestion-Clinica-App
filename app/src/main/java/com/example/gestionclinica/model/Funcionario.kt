@@ -1,12 +1,15 @@
 package com.example.gestionclinica.model
-
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "funcionarios")
+@Entity(
+    tableName = "funcionarios",
+    indices = [Index(value = ["rut"], unique = true)]
+)
 data class Funcionario(
     @PrimaryKey(autoGenerate = true)
-    val id: Int = 0,
+    val id: Int,
     val rut: String,
     val nombre: String,
     val centroSalud: String,
