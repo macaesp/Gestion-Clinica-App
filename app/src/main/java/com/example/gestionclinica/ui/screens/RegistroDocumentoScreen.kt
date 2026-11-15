@@ -1,5 +1,6 @@
 package com.example.gestionclinica.ui.screens
 import android.os.Build
+import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,19 +23,23 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.gestionclinica.ui.components.DropdownField
 import com.example.gestionclinica.ui.components.FormField
+import com.example.gestionclinica.ui.components.InfoRow
 import com.example.gestionclinica.ui.components.MiniaturasPaginas
 import com.example.gestionclinica.ui.components.ScreenHeader
 import com.example.gestionclinica.ui.components.SectionCard
 import com.example.gestionclinica.ui.components.rememberEscanerDocumento
+import com.example.gestionclinica.model.Documento
 import com.example.gestionclinica.viewmodel.DocumentoViewModel
 
 private val tiposDocumento = listOf("Laboral", "Permiso", "Capacitacion", "General")
@@ -44,10 +49,31 @@ private val estadosDocumento = listOf("Vigente", "Pendiente", "Vencido")
 @Composable
 fun RegistroDocumentoScreen(
     viewModel: DocumentoViewModel,
+    usuarioId: Int,
+    esFuncionario: Boolean = false,
+    edicionDirectaRecursosHumanos: Boolean = false,
+    funcionarioId: Int? = null,
+    mensajeSolicitud: String? = null,
+    enviandoSolicitud: Boolean = false,
     onDocumentoGuardado: () -> Unit,
+    onSolicitudCambio: (Documento, List<String>) -> Unit = { _, _ -> },
+    onEdicionDirectaGuardada: (Documento, List<String>, (Boolean) -> Unit) -> Unit = { _, _, completar -> completar(false) },
     onVolver: (() -> Unit)? = null
 ) {
+    val enEdicion = viewModel.documentoEnEdicion != null
+    val context = LocalContext.current
+    LaunchedEffect(esFuncionario, enEdicion, funcionarioId) {
+        if (esFuncionario && !enEdicion && funcionarioId != null &&
+            viewModel.funcionarioId != funcionarioId
+        ) {
+            viewModel.cambiarFuncionario(funcionarioId)
+        }
+        if (esFuncionario && !enEdicion && viewModel.estado.isBlank()) {
+            viewModel.cambiarEstado("Pendiente")
+        }
+    }
     var errorEscaner by remember { mutableStateOf<String?>(null) }
+    var guardandoDirecto by remember { mutableStateOf(false) }
     val escanear = rememberEscanerDocumento(
         onResultado = { paginas, pdf ->
             errorEscaner = null
@@ -62,8 +88,16 @@ fun RegistroDocumentoScreen(
             .imePadding()
     ) {
         ScreenHeader(
-            title = "Registrar documento",
-            subtitle = "Completa los datos del documento",
+            title = when {
+                !enEdicion -> "Registrar documento"
+                edicionDirectaRecursosHumanos -> "Actualizar documento"
+                else -> "Solicitar modificación"
+            },
+            subtitle = when {
+                !enEdicion -> "Completa los datos del documento"
+                edicionDirectaRecursosHumanos -> "Corrige los datos y confirma que está vigente"
+                else -> "La versión vigente se mantiene hasta la aprobación"
+            },
             onBack = onVolver
         )
 
@@ -76,7 +110,12 @@ fun RegistroDocumentoScreen(
         ) {
             SectionCard(title = "Datos generales") {
                 Spacer(modifier = Modifier.height(4.dp))
-                FormField(
+                if (enEdicion) {
+                    InfoRow("Funcionario", "ID #${viewModel.funcionarioId ?: ""}")
+                    InfoRow("Categoría", viewModel.tipo)
+                } else if (esFuncionario) {
+                    InfoRow("Mi expediente", "ID #${funcionarioId ?: viewModel.funcionarioId ?: "—"}")
+                } else FormField(
                     value = viewModel.funcionarioId?.toString() ?: "",
                     onValueChange = { nuevo ->
                         val id = if (nuevo.isBlank()) null else nuevo.toIntOrNull()
@@ -87,7 +126,7 @@ fun RegistroDocumentoScreen(
                     error = viewModel.errorFuncionario
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                DropdownField(
+                if (!enEdicion) DropdownField(
                     value = viewModel.tipo,
                     label = "Categoría de documento",
                     options = tiposDocumento,
@@ -95,13 +134,36 @@ fun RegistroDocumentoScreen(
                     error = viewModel.errorTipo
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                DropdownField(
-                    value = viewModel.estado,
-                    label = "Estado general del documento",
-                    options = estadosDocumento,
-                    onSelect = viewModel::cambiarEstado,
-                    error = viewModel.errorEstado
+                if (!esFuncionario) {
+                    DropdownField(
+                        value = viewModel.estado,
+                        label = "Estado general del documento",
+                        options = estadosDocumento,
+                        onSelect = viewModel::cambiarEstado,
+                        error = viewModel.errorEstado
+                    )
+                }
+            }
+
+            if (enEdicion && edicionDirectaRecursosHumanos) {
+                Text(
+                    "Al guardar, se cerrará cualquier solicitud pendiente y quedará registrada la versión anterior.",
+                    color = MaterialTheme.colorScheme.primary
                 )
+            } else if (enEdicion) {
+                SectionCard(title = "Motivo de la solicitud") {
+                    FormField(
+                        value = viewModel.motivoCambio,
+                        onValueChange = viewModel::cambiarMotivoCambio,
+                        label = "¿Qué necesitas corregir o actualizar?",
+                        error = viewModel.errorMotivoCambio
+                    )
+                }
+                if (!edicionDirectaRecursosHumanos) {
+                    mensajeSolicitud?.let {
+                        Text(it, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
             }
 
             SectionCard(title = "Documento escaneado") {
@@ -193,13 +255,45 @@ fun RegistroDocumentoScreen(
             }
 
             Button(
-                onClick = { if (viewModel.guardarDocumento()) onDocumentoGuardado() },
+                onClick = {
+                    if (enEdicion && edicionDirectaRecursosHumanos) {
+                        val edicion = viewModel.prepararEdicionDirectaRRHH()
+                        if (edicion != null) {
+                            guardandoDirecto = true
+                            onEdicionDirectaGuardada(edicion.first, edicion.second) { guardado ->
+                                guardandoDirecto = false
+                                Toast.makeText(
+                                    context,
+                                    if (guardado) "Cambios guardados y documento marcado como vigente."
+                                    else "No se pudieron guardar los cambios.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    } else if (enEdicion) {
+                        val solicitud = viewModel.prepararSolicitudCambio()
+                        if (solicitud != null) {
+                            onSolicitudCambio(solicitud.first, solicitud.second)
+                        }
+                    } else if (viewModel.guardarDocumento(usuarioId)) {
+                        onDocumentoGuardado()
+                    }
+                },
                 shape = MaterialTheme.shapes.medium,
+                enabled = !enviandoSolicitud && !guardandoDirecto,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
             ) {
-                Text("Guardar documento")
+                Text(
+                    when {
+                        (enviandoSolicitud || guardandoDirecto) && edicionDirectaRecursosHumanos -> "Guardando…"
+                        enviandoSolicitud -> "Enviando…"
+                        !enEdicion -> "Guardar documento"
+                        edicionDirectaRecursosHumanos -> "Guardar cambios y marcar vigente"
+                        else -> "Enviar solicitud a revisión"
+                    }
+                )
             }
             Spacer(modifier = Modifier.height(8.dp))
         }

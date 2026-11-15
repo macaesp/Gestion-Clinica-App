@@ -14,13 +14,26 @@ import com.example.gestionclinica.data.toEntity
 import com.example.gestionclinica.data.toModel
 import com.example.gestionclinica.model.Documento
 import com.example.gestionclinica.model.EspecificacionDocumento
+import com.example.gestionclinica.model.Funcionario
+import com.example.gestionclinica.model.Usuario
+import com.example.gestionclinica.model.RolUsuario
+import com.example.gestionclinica.repository.DocumentoRepository
+import com.example.gestionclinica.repository.SolicitudCambioRepository
+import com.example.gestionclinica.data.VersionDocumentoEntity
+import com.example.gestionclinica.security.AccesoporRol
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 class DocumentoViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val dao = AppDatabase.getInstance(application).documentoDao()
+    private val versionDao = AppDatabase.getInstance(application).versionDocumentoDao()
+
+    private val repository = DocumentoRepository(
+        AppDatabase.getInstance(application).documentoDao()
+    )
+    private val solicitudCambioRepository =
+        SolicitudCambioRepository(AppDatabase.getInstance(application))
 
     // Último id usado; evita repetir ids si se guardan dos documentos seguidos
     // antes de que la BD notifique el cambio.
@@ -32,6 +45,12 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
     var funcionarioId by mutableStateOf<Int?>(null)
         private set
     var estado by mutableStateOf("")
+        private set
+    var motivoCambio by mutableStateOf("")
+        private set
+    var errorMotivoCambio by mutableStateOf<String?>(null)
+        private set
+    var solicitudAnteriorId by mutableStateOf<Int?>(null)
         private set
 
     // CAMPOS ESPECÍFICOS: Laboral
@@ -78,21 +97,40 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
 
     // Espejo en memoria de la tabla "documentos"; se actualiza solo cuando cambia la BD.
     val documentos = mutableStateListOf<Documento>()
+    val versionesDocumento = mutableStateListOf<VersionDocumentoEntity>()
     var documentoSeleccionado by mutableStateOf<Documento?>(null)
+        private set
+    var documentoEnEdicion by mutableStateOf<Documento?>(null)
         private set
     var funcionarioPermitidoId by mutableStateOf<Int?>(null)
         private set
+    private var usuarioAutorizado: Usuario? = null
+    private var funcionariosPorId: Map<Int, Funcionario> = emptyMap()
 
     fun restringirAFuncionario(id: Int?) {
         funcionarioPermitidoId = id
     }
 
+    fun establecerAutorizacion(usuario: Usuario?, funcionarios: List<Funcionario>) {
+        usuarioAutorizado = usuario
+        funcionariosPorId = funcionarios.associateBy { it.id }
+        val seleccionado = documentoSeleccionado
+        if (seleccionado != null && !AccesoporRol.puedeVerDocumento(
+                usuario,
+                seleccionado,
+                funcionariosPorId[seleccionado.funcionarioId]
+            )
+        ) {
+            documentoSeleccionado = null
+        }
+    }
+
     init {
         viewModelScope.launch {
-            ultimoId = maxOf(ultimoId, dao.maxId() ?: 0)
+            ultimoId = maxOf(ultimoId, repository.maxId() ?: 0)
         }
         viewModelScope.launch {
-            dao.observarTodos().collect { lista ->
+            repository.observarTodos().collect { lista ->
                 documentos.clear()
                 documentos.addAll(lista.map { it.toModel() })
             }
@@ -103,6 +141,7 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
     fun cambiarTipo(valor: String) { tipo = valor; errorTipo = null }
     fun cambiarFuncionario(id: Int?) { funcionarioId = id; errorFuncionario = null }
     fun cambiarEstado(valor: String) { estado = valor; errorEstado = null }
+    fun cambiarMotivoCambio(valor: String) { motivoCambio = valor; errorMotivoCambio = null }
 
     // MÉTODOS DE CAMBIO ESPECÍFICOS
     fun cambiarSubtipoLaboral(valor: String) { subtipoLaboral = valor }
@@ -128,21 +167,42 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun seleccionarDocumento(documento: Documento) {
-        val idPermitido = funcionarioPermitidoId
-        if (idPermitido != null && documento.funcionarioId != idPermitido) return
+        if (!AccesoporRol.puedeVerDocumento(
+                usuarioAutorizado,
+                documento,
+                funcionariosPorId[documento.funcionarioId]
+            )
+        ) return
 
         documentoSeleccionado = documento
     }
 
     fun obtenerDocumentosPorFuncionario(idFuncionario: Int): List<Documento> =
-        documentos.filter { it.funcionarioId == idFuncionario }
+        documentos.filter {
+            it.funcionarioId == idFuncionario && AccesoporRol.puedeVerDocumento(
+                usuarioAutorizado,
+                it,
+                funcionariosPorId[it.funcionarioId]
+            )
+        }
 
     fun documentosVisibles(funcionarioIdPermitido: Int?): List<Documento> =
-        if (funcionarioIdPermitido == null) {
-            documentos.toList()
-        } else {
-            obtenerDocumentosPorFuncionario(funcionarioIdPermitido)
+        documentos.filter { documento ->
+            (funcionarioIdPermitido == null || documento.funcionarioId == funcionarioIdPermitido) &&
+                AccesoporRol.puedeVerDocumento(
+                    usuarioAutorizado,
+                    documento,
+                    funcionariosPorId[documento.funcionarioId]
+                )
         }
+
+    fun cargarVersiones(documentoId: Int) {
+        viewModelScope.launch {
+            val versiones = versionDao.listarPorDocumento(documentoId)
+            versionesDocumento.clear()
+            versionesDocumento.addAll(versiones)
+        }
+    }
 
     fun prepararRegistroParaFuncionario(idFuncionario: Int) {
         limpiarFormulario()
@@ -151,11 +211,13 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun limpiarFormulario() {
         tipo = ""; funcionarioId = null; estado = ""
+        motivoCambio = ""; errorMotivoCambio = null; solicitudAnteriorId = null
         subtipoLaboral = ""
         tipoSolicitud = ""; respaldo = ""; fechaInicio = ""; fechaFin = ""; estadoAprobacion = ""
         nombreCurso = ""; certificadoRespaldo = ""; cantidadHoras = ""; estadoValidacion = ""
         errorTipo = null; errorFuncionario = null; errorEstado = null; mensajeExito = null
         quitarEscaneo()
+        documentoEnEdicion = null
     }
 
     @RequiresApi(Build.VERSION_CODES.O)
@@ -197,8 +259,140 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
         )
 
         // ROOM: la lista de los documentos se guardan aca
-        viewModelScope.launch { dao.insertar(nuevoDocumento.toEntity()) }
+        viewModelScope.launch { repository.insertar(nuevoDocumento.toEntity()) }
         documentoSeleccionado = nuevoDocumento
         return true
+    }
+
+    fun prepararEdicion(
+        documento: Documento,
+        valoresIniciales: Documento = documento,
+        solicitudAnteriorId: Int? = null
+    ) {
+        limpiarFormulario()
+        documentoEnEdicion = documento
+        this.solicitudAnteriorId = solicitudAnteriorId
+        funcionarioId = valoresIniciales.funcionarioId
+        estado = valoresIniciales.estado
+
+        when (val c = valoresIniciales.clasificacion) {
+            is EspecificacionDocumento.Laboral -> {
+                tipo = "Laboral"
+                subtipoLaboral = c.subtipo
+            }
+            is EspecificacionDocumento.Permiso -> {
+                tipo = "Permiso"
+                tipoSolicitud = c.tipoSolicitud
+                respaldo = c.respaldo
+                fechaInicio = c.fechaInicio
+                fechaFin = c.fechaFin
+                estadoAprobacion = c.estadoAprobacion
+            }
+            is EspecificacionDocumento.Capacitacion -> {
+                tipo = "Capacitacion"
+                nombreCurso = c.nombreCurso
+                certificadoRespaldo = c.certificadoRespaldo
+                cantidadHoras = c.cantidadHoras.toString()
+                estadoValidacion = c.estadoValidacion
+            }
+            is EspecificacionDocumento.General -> tipo = "General"
+        }
+        establecerEscaneo(valoresIniciales.paginasEscaneadas, valoresIniciales.pdfEscaneado)
+    }
+
+    fun prepararSolicitudCambio(): Pair<Documento, List<String>>? {
+        val original = documentoEnEdicion ?: return null
+        if (estado.isBlank()) {
+            errorEstado = "Requerido"
+            return null
+        }
+        if (motivoCambio.isBlank()) {
+            errorMotivoCambio = "Indica el motivo de la solicitud."
+            return null
+        }
+
+        val actualizado = crearPropuesta(original)
+        val cambios = cambiosEntre(original, actualizado)
+        if (cambios.isEmpty()) {
+            errorMotivoCambio = "Modifica al menos un dato antes de enviar la solicitud."
+            return null
+        }
+        return actualizado to cambios
+    }
+
+    fun prepararEdicionDirectaRRHH(): Pair<Documento, List<String>>? {
+        val original = documentoEnEdicion ?: return null
+        if (estado != "Vigente") {
+            errorEstado = "Confirma el estado Vigente para guardar la edición directa."
+            return null
+        }
+        val actualizado = crearPropuesta(original)
+        val cambios = cambiosEntre(original, actualizado)
+        if (cambios.isEmpty()) {
+            errorEstado = "Modifica algún dato antes de guardar."
+            return null
+        }
+        return actualizado to cambios
+    }
+
+    fun guardarEdicionDirectaRRHH(
+        usuario: Usuario,
+        propuesta: Documento,
+        camposAfectados: List<String>,
+        alCompletar: (Boolean) -> Unit
+    ) {
+        val original = documentoEnEdicion
+        if (usuario.rol != RolUsuario.RECURSOS_HUMANOS || original == null ||
+            original.id != propuesta.id || propuesta.estado != "Vigente"
+        ) {
+            alCompletar(false)
+            return
+        }
+        viewModelScope.launch {
+            runCatching {
+                solicitudCambioRepository.actualizarDirectamentePorRecursosHumanos(
+                    documentoId = original.id,
+                    usuarioId = usuario.id,
+                    propuesta = propuesta,
+                    camposAfectados = camposAfectados
+                )
+            }.onSuccess { guardado ->
+                if (guardado) {
+                    documentoSeleccionado = propuesta
+                    documentoEnEdicion = null
+                }
+                alCompletar(guardado)
+            }.onFailure {
+                alCompletar(false)
+            }
+        }
+    }
+
+    private fun crearPropuesta(original: Documento): Documento {
+        val especificacion = when (tipo) {
+            "Laboral" -> EspecificacionDocumento.Laboral(subtipoLaboral)
+            "Permiso" -> EspecificacionDocumento.Permiso(
+                tipoSolicitud, respaldo, fechaInicio, fechaFin, estadoAprobacion
+            )
+            "Capacitacion" -> EspecificacionDocumento.Capacitacion(
+                nombreCurso, certificadoRespaldo,
+                cantidadHoras.toIntOrNull() ?: 0, estadoValidacion
+            )
+            else -> EspecificacionDocumento.General
+        }
+        return original.copy(
+            estado = estado,
+            clasificacion = especificacion,
+            paginasEscaneadas = paginasEscaneadas.toList(),
+            pdfEscaneado = pdfEscaneado
+        )
+    }
+
+    private fun cambiosEntre(antes: Documento, despues: Documento): List<String> = buildList {
+        if (antes.estado != despues.estado) add("estado (${antes.estado} → ${despues.estado})")
+        if (antes.clasificacion != despues.clasificacion) add("datos del documento")
+        if (antes.paginasEscaneadas != despues.paginasEscaneadas || antes.pdfEscaneado != despues.pdfEscaneado) {
+            add("archivo escaneado")
+        }
     }
 }

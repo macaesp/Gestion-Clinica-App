@@ -27,11 +27,16 @@ import com.example.gestionclinica.ui.components.esFuncionario
 import com.example.gestionclinica.ui.components.puedeGestionarFuncionarios
 import com.example.gestionclinica.ui.components.puedeRegistrarDocumentos
 import com.example.gestionclinica.ui.components.puedeVerAuditoria
+import com.example.gestionclinica.ui.components.puedeGestionarCuentas
 import com.example.gestionclinica.ui.screens.*
 import com.example.gestionclinica.viewmodel.AuthViewModel
 import com.example.gestionclinica.viewmodel.DocumentoViewModel
 import com.example.gestionclinica.viewmodel.FuncionarioViewModel
 import com.example.gestionclinica.viewmodel.TrazabilidadViewModel
+import com.example.gestionclinica.viewmodel.SolicitudCambioViewModel
+import com.example.gestionclinica.model.RolUsuario
+import com.example.gestionclinica.security.AccesoporRol
+import com.example.gestionclinica.security.SolicitudesCambios
 
 private data class DestinoInferior(
     val ruta: String,
@@ -40,31 +45,44 @@ private data class DestinoInferior(
 )
 
 @Composable
-fun AppNavigation(
-    viewModel: DocumentoViewModel
-) {
+fun AppNavigation(viewModel: DocumentoViewModel) {
     val navController = rememberNavController()
     val funcionarioViewModel: FuncionarioViewModel = viewModel()
     val authViewModel: AuthViewModel = viewModel()
     val trazabilidadViewModel: TrazabilidadViewModel = viewModel()
+    val solicitudCambioViewModel: SolicitudCambioViewModel = viewModel()
 
     val rol = authViewModel.usuarioActual?.rol
     val esFuncionario = rol.esFuncionario()
     val funcionarioIdPermitido =
         if (esFuncionario) authViewModel.funcionarioActualId else null
+    val usuarioAutenticado = authViewModel.usuarioActual
+    val todosLosFuncionarios = funcionarioViewModel.todosLosFuncionarios
 
-    LaunchedEffect(esFuncionario, funcionarioIdPermitido) {
+    LaunchedEffect(usuarioAutenticado, todosLosFuncionarios, esFuncionario, funcionarioIdPermitido) {
+        funcionarioViewModel.establecerUsuarioAutorizado(usuarioAutenticado)
+        viewModel.establecerAutorizacion(usuarioAutenticado, todosLosFuncionarios)
         viewModel.restringirAFuncionario(funcionarioIdPermitido)
+    }
+
+    val puedeVerDocumento: (com.example.gestionclinica.model.Documento) -> Boolean = { documento ->
+        AccesoporRol.puedeVerDocumento(
+            usuarioAutenticado,
+            documento,
+            todosLosFuncionarios.firstOrNull { it.id == documento.funcionarioId }
+        )
     }
 
     val destinos = buildList {
         add(DestinoInferior("home", "Inicio", Icons.Default.Home))
 
-        if (!esFuncionario) {
+        if (!esFuncionario && rol != RolUsuario.ADMINISTRADOR_SISTEMA) {
             add(DestinoInferior("funcionarios", "Funcionarios", Icons.Default.People))
         }
 
-        add(DestinoInferior("documentos", "Documentos", Icons.Default.Folder))
+        if (rol != RolUsuario.ADMINISTRADOR_SISTEMA) {
+            add(DestinoInferior("documentos", "Documentos", Icons.Default.Folder))
+        }
 
         if (rol.puedeVerAuditoria()) {
             add(DestinoInferior("trazabilidad", "Auditoría", Icons.Default.Security))
@@ -141,7 +159,12 @@ fun AppNavigation(
                         irADestinoPrincipal("funcionarios")
                     },
                     onRegistrarDocumento = {
-                        irARegistro()
+                        if (esFuncionario && funcionarioIdPermitido != null) {
+                            viewModel.prepararRegistroParaFuncionario(funcionarioIdPermitido)
+                            navController.navigate("registro")
+                        } else {
+                            irARegistro()
+                        }
                     },
                     onVerDocumentos = {
                         irADestinoPrincipal("documentos")
@@ -149,11 +172,18 @@ fun AppNavigation(
                     onVerTrazabilidad = {
                         irADestinoPrincipal("trazabilidad")
                     },
-                    onLogout = {
-                        navController.navigate("login") {
-                            popUpTo(0)
+                    onAdministrarCuentas = {
+                        if (rol.puedeGestionarCuentas()) {
+                            navController.navigate("gestionUsuarios")
                         }
                     },
+                    onLogout = {
+                        navController.navigate("login") {
+                            popUpTo("home") { inclusive = true }
+                        }
+                    },
+                    onVerPerfil = { navController.navigate("perfil") },
+                    onVerSolicitudes = { navController.navigate("solicitudesCambio") },
                     totalDocumentos =
                         viewModel.documentosVisibles(funcionarioIdPermitido).size,
                     documentosPendientes =
@@ -163,8 +193,67 @@ fun AppNavigation(
                 )
             }
 
-            composable("funcionarios") {
+            composable("gestionUsuarios") {
+                if (rol.puedeGestionarCuentas()) {
+                    GestionUsuariosScreen(
+                        authViewModel = authViewModel,
+                        onVolver = { navController.popBackStack() }
+                    )
+                } else {
+                    navController.navigate("home") {
+                        popUpTo("home") { inclusive = false }
+                    }
+                }
+            }
+
+            composable("perfil") {
                 if (esFuncionario) {
+                    PerfilFuncionarioScreen(
+                        funcionario = todosLosFuncionarios.firstOrNull {
+                            it.id == funcionarioIdPermitido
+                        },
+                        onVolver = { navController.popBackStack() }
+                    )
+                } else {
+                    navController.navigate("home") {
+                        popUpTo("home") { inclusive = false }
+                    }
+                }
+            }
+
+            composable("solicitudesCambio") {
+                val usuario = usuarioAutenticado
+                if (usuario != null) {
+                    SolicitudesCambioScreen(
+                        usuario = usuario,
+                        viewModel = solicitudCambioViewModel,
+                        documentos = viewModel.documentos,
+                        funcionarios = todosLosFuncionarios,
+                        onVolver = { navController.popBackStack() },
+                        onCorregir = { solicitud ->
+                            val original = viewModel.documentos.firstOrNull {
+                                it.id == solicitud.documentoId
+                            }
+                            if (original != null) {
+                                viewModel.prepararEdicion(
+                                    documento = original,
+                                    valoresIniciales = solicitudCambioViewModel
+                                        .propuestaComoDocumento(solicitud),
+                                    solicitudAnteriorId = solicitud.id
+                                )
+                                navController.navigate("registro")
+                            }
+                        }
+                    )
+                } else {
+                    navController.navigate("login") {
+                        popUpTo("home") { inclusive = true }
+                    }
+                }
+            }
+
+            composable("funcionarios") {
+                if (esFuncionario || rol == RolUsuario.ADMINISTRADOR_SISTEMA) {
                     navController.navigate("home") {
                         popUpTo("home") { inclusive = false }
                     }
@@ -194,11 +283,19 @@ fun AppNavigation(
                         onGuardado = { navController.popBackStack() },
                         onVolver = { navController.popBackStack() }
                     )
+                } else {
+                    navController.navigate("home") {
+                        popUpTo("home") { inclusive = false }
+                    }
                 }
             }
 
             composable("expediente") {
-                if (!esFuncionario) {
+                val funcionarioActual = funcionarioViewModel.funcionarioSeleccionado
+                if (
+                    funcionarioActual != null &&
+                    AccesoporRol.puedeVerExpediente(usuarioAutenticado, funcionarioActual)
+                ) {
                     ExpedienteScreen(
                         viewModel = funcionarioViewModel,
                         onVerDocumentos = {
@@ -217,29 +314,50 @@ fun AppNavigation(
             }
 
             composable("documentosFuncionario") {
-                if (!esFuncionario) {
+                if (!esFuncionario && rol != RolUsuario.ADMINISTRADOR_SISTEMA) {
                     ListaDocumentosScreen(
                         viewModel = viewModel,
                         funcionarioFiltroId =
                             funcionarioViewModel.funcionarioSeleccionado?.id,
+                        documentosPermitidos = funcionarioViewModel.funcionarioSeleccionado
+                            ?.let { viewModel.obtenerDocumentosPorFuncionario(it.id) }
+                            .orEmpty(),
                         onDocumentoClick = { documento ->
-                            if (
-                                !esFuncionario ||
-                                documento.funcionarioId == funcionarioIdPermitido
-                            ) {
+                            if (puedeVerDocumento(documento)) {
                                 viewModel.seleccionarDocumento(documento)
                                 navController.navigate("detalle")
                             }
                         },
                         onVolver = { navController.popBackStack() }
                     )
+                } else {
+                    navController.navigate("home") {
+                        popUpTo("home") { inclusive = false }
+                    }
                 }
             }
 
             composable("registro") {
-                if (rol.puedeRegistrarDocumentos()) {
+                val documentoEnEdicion = viewModel.documentoEnEdicion
+                val puedeSolicitarEdicion = documentoEnEdicion != null &&
+                    SolicitudesCambios.puedeSolicitar(
+                        usuarioAutenticado,
+                        documentoEnEdicion,
+                        documentoEnEdicion,
+                        todosLosFuncionarios.firstOrNull {
+                            it.id == documentoEnEdicion.funcionarioId
+                        }
+                    )
+                if (rol.puedeRegistrarDocumentos() || puedeSolicitarEdicion) {
                     RegistroDocumentoScreen(
                         viewModel = viewModel,
+                        usuarioId = authViewModel.usuarioActual?.id ?: 0,
+                        esFuncionario = esFuncionario,
+                        edicionDirectaRecursosHumanos =
+                            documentoEnEdicion != null && rol == RolUsuario.RECURSOS_HUMANOS,
+                        funcionarioId = funcionarioIdPermitido,
+                        mensajeSolicitud = solicitudCambioViewModel.mensaje,
+                        enviandoSolicitud = solicitudCambioViewModel.procesando,
                         onDocumentoGuardado = {
                             val idUsuario =
                                 authViewModel.usuarioActual?.id ?: 0
@@ -257,6 +375,37 @@ fun AppNavigation(
 
                             navController.navigate("detalle") {
                                 popUpTo("registro") { inclusive = true }
+                            }
+                        },
+                        onSolicitudCambio = { propuesta, cambios ->
+                            val usuario = usuarioAutenticado
+                            val original = viewModel.documentoEnEdicion
+                            if (usuario != null && original != null) {
+                                solicitudCambioViewModel.enviar(
+                                    usuario = usuario,
+                                    original = original,
+                                    propuesta = propuesta,
+                                    motivo = viewModel.motivoCambio,
+                                    camposAfectados = cambios,
+                                    funcionarios = todosLosFuncionarios,
+                                    solicitudAnteriorId = viewModel.solicitudAnteriorId,
+                                    alCompletar = { navController.popBackStack() }
+                                )
+                            }
+                        },
+                        onEdicionDirectaGuardada = { propuesta, cambios, completar ->
+                            val usuario = usuarioAutenticado
+                            if (usuario == null || usuario.rol != RolUsuario.RECURSOS_HUMANOS) {
+                                completar(false)
+                            } else {
+                                viewModel.guardarEdicionDirectaRRHH(
+                                    usuario,
+                                    propuesta,
+                                    cambios
+                                ) { guardado ->
+                                    completar(guardado)
+                                    if (guardado) navController.popBackStack()
+                                }
                             }
                         },
                         onVolver = { navController.popBackStack() }
@@ -283,14 +432,29 @@ fun AppNavigation(
                     }
                 }
 
-                val documentoPermitido =
-                    docActual != null &&
-                            (!esFuncionario ||
-                                    docActual.funcionarioId == funcionarioIdPermitido)
+                val documentoPermitido = docActual != null && puedeVerDocumento(docActual)
 
                 if (documentoPermitido) {
                     DetalleDocumentoScreen(
                         viewModel = viewModel,
+                        historial = trazabilidadViewModel.historial
+                            .filter { it.documentoId == docActual.id }
+                            .reversed(),
+                        nombreUsuario = trazabilidadViewModel::nombreUsuario,
+                        mostrarHistorial = true,
+                        puedeSolicitarCambio = SolicitudesCambios.puedeSolicitar(
+                            usuarioAutenticado,
+                            docActual,
+                            docActual,
+                            todosLosFuncionarios.firstOrNull { it.id == docActual.funcionarioId }
+                        ),
+                        etiquetaAccionEdicion =
+                            if (rol == RolUsuario.RECURSOS_HUMANOS) "Modificar documento"
+                            else "Solicitar modificación",
+                        onEditar = {
+                            viewModel.prepararEdicion(docActual)
+                            navController.navigate("registro")
+                        },
                         onVolver = { navController.popBackStack() }
                     )
                 } else {
@@ -301,20 +465,29 @@ fun AppNavigation(
             }
 
             composable("documentos") {
-                ListaDocumentosScreen(
+                if (rol == RolUsuario.ADMINISTRADOR_SISTEMA) {
+                    navController.navigate("home") {
+                        popUpTo("home") { inclusive = false }
+                    }
+                } else ListaDocumentosScreen(
                     viewModel = viewModel,
                     onDocumentoClick = { documento ->
-                        if (
-                            !esFuncionario ||
-                            documento.funcionarioId == funcionarioIdPermitido
-                        ) {
+                        if (puedeVerDocumento(documento)) {
                             viewModel.seleccionarDocumento(documento)
                             navController.navigate("detalle")
                         }
                     },
+                    documentosPermitidos = viewModel.documentosVisibles(funcionarioIdPermitido),
                     soloFuncionarioId = funcionarioIdPermitido,
                     onRegistrar = if (rol.puedeRegistrarDocumentos()) {
-                        { irARegistro() }
+                        {
+                            if (esFuncionario && funcionarioIdPermitido != null) {
+                                viewModel.prepararRegistroParaFuncionario(funcionarioIdPermitido)
+                                navController.navigate("registro")
+                            } else {
+                                irARegistro()
+                            }
+                        }
                     } else {
                         null
                     }

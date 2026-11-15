@@ -35,7 +35,12 @@ import com.example.gestionclinica.ui.components.esFuncionario
 import com.example.gestionclinica.ui.components.etiqueta
 import com.example.gestionclinica.ui.components.puedeRegistrarDocumentos
 import com.example.gestionclinica.ui.components.puedeVerAuditoria
+import com.example.gestionclinica.ui.components.puedeGestionarCuentas
 import com.example.gestionclinica.viewmodel.AuthViewModel
+import androidx.compose.material.icons.filled.ManageAccounts
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.automirrored.filled.Assignment
+import com.example.gestionclinica.model.RolUsuario
 
 private data class Acceso(
     val titulo: String,
@@ -52,16 +57,48 @@ fun HomeScreen(
     onVerDocumentos: () -> Unit,
     onVerTrazabilidad: () -> Unit,
     onLogout: () -> Unit,
+    onVerPerfil: () -> Unit,
+    onVerSolicitudes: () -> Unit,
     totalDocumentos: Int = 0,
     documentosPendientes: Int = 0,
-    esFuncionario: Boolean = false
+    esFuncionario: Boolean = false,
+    onAdministrarCuentas: () -> Unit
 ) {
     val usuario = authViewModel.usuarioActual
     val rol = usuario?.rol
     val esFuncionarioActual = esFuncionario || rol.esFuncionario()
 
     val accesos = buildList {
-        if (!esFuncionarioActual) {
+        if (rol in setOf(
+                RolUsuario.FUNCIONARIO,
+                RolUsuario.ADMINISTRATIVO,
+                RolUsuario.JEFATURA,
+                RolUsuario.RECURSOS_HUMANOS
+            )
+        ) {
+            val puedeRevisar = rol == RolUsuario.JEFATURA || rol == RolUsuario.RECURSOS_HUMANOS
+            add(
+                Acceso(
+                    titulo = if (puedeRevisar) "Solicitudes de cambio" else "Mis solicitudes",
+                    descripcion = if (puedeRevisar) "Enviar o revisar cambios" else "Consultar mis cambios",
+                    icono = Icons.AutoMirrored.Filled.Assignment,
+                    onClick = onVerSolicitudes
+                )
+            )
+        }
+
+        if (esFuncionarioActual) {
+            add(
+                Acceso(
+                    titulo = "Mi perfil",
+                    descripcion = "Mis datos y expediente",
+                    icono = Icons.Default.AccountCircle,
+                    onClick = onVerPerfil
+                )
+            )
+        }
+
+        if (!esFuncionarioActual && rol != RolUsuario.ADMINISTRADOR_SISTEMA) {
             add(
                 Acceso(
                     titulo = "Funcionarios",
@@ -72,14 +109,16 @@ fun HomeScreen(
             )
         }
 
-        add(
-            Acceso(
-                titulo = if (esFuncionarioActual) "Mis documentos" else "Documentos",
-                descripcion = "Ver documentación",
-                icono = Icons.Default.Folder,
-                onClick = onVerDocumentos
+        if (rol != RolUsuario.ADMINISTRADOR_SISTEMA) {
+            add(
+                Acceso(
+                    titulo = if (esFuncionarioActual) "Mis documentos" else "Documentos",
+                    descripcion = "Ver documentación",
+                    icono = Icons.Default.Folder,
+                    onClick = onVerDocumentos
+                )
             )
-        )
+        }
 
         if (rol.puedeRegistrarDocumentos()) {
             add(
@@ -102,6 +141,18 @@ fun HomeScreen(
                 )
             )
         }
+
+        if (rol.puedeGestionarCuentas()) {
+            add(
+                Acceso(
+                    titulo = "Cuentas",
+                    descripcion = "Administrar cuentas de usuario",
+                    icono = Icons.Default.ManageAccounts,
+                    onClick = onAdministrarCuentas
+                )
+            )
+        }
+
     }
 
     Column(
@@ -168,34 +219,36 @@ fun HomeScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            ResumenCard(
-                valor = totalDocumentos.toString(),
-                etiqueta = if (esFuncionarioActual) {
-                    "Mis documentos"
-                } else {
-                    "Documentos registrados"
-                },
+        if (rol != RolUsuario.ADMINISTRADOR_SISTEMA) {
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-            )
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ResumenCard(
+                    valor = totalDocumentos.toString(),
+                    etiqueta = if (esFuncionarioActual) {
+                        "Mis documentos"
+                    } else {
+                        "Documentos registrados"
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
 
-            ResumenCard(
-                valor = documentosPendientes.toString(),
-                etiqueta = "Pendientes",
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-            )
+                ResumenCard(
+                    valor = documentosPendientes.toString(),
+                    etiqueta = "Pendientes",
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
-
-        Spacer(modifier = Modifier.height(24.dp))
 
         Text(
             text = "Accesos rápidos",
