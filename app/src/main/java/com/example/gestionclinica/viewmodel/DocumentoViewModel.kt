@@ -17,9 +17,6 @@ import com.example.gestionclinica.model.EspecificacionDocumento
 import com.example.gestionclinica.model.Funcionario
 import com.example.gestionclinica.model.Usuario
 import com.example.gestionclinica.model.RolUsuario
-import com.example.gestionclinica.repository.DocumentoRepository
-import com.example.gestionclinica.repository.SolicitudCambioRepository
-import com.example.gestionclinica.data.VersionDocumentoEntity
 import com.example.gestionclinica.security.AccesoporRol
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -27,13 +24,7 @@ import java.time.format.DateTimeFormatter
 
 class DocumentoViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val versionDao = AppDatabase.getInstance(application).versionDocumentoDao()
-
-    private val repository = DocumentoRepository(
-        AppDatabase.getInstance(application).documentoDao()
-    )
-    private val solicitudCambioRepository =
-        SolicitudCambioRepository(AppDatabase.getInstance(application))
+    private val dao = AppDatabase.getInstance(application).documentoDao()
 
     // Último id usado; evita repetir ids si se guardan dos documentos seguidos
     // antes de que la BD notifique el cambio.
@@ -97,7 +88,6 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
 
     // Espejo en memoria de la tabla "documentos"; se actualiza solo cuando cambia la BD.
     val documentos = mutableStateListOf<Documento>()
-    val versionesDocumento = mutableStateListOf<VersionDocumentoEntity>()
     var documentoSeleccionado by mutableStateOf<Documento?>(null)
         private set
     var documentoEnEdicion by mutableStateOf<Documento?>(null)
@@ -127,10 +117,10 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
 
     init {
         viewModelScope.launch {
-            ultimoId = maxOf(ultimoId, repository.maxId() ?: 0)
+            ultimoId = maxOf(ultimoId, dao.maxId() ?: 0)
         }
         viewModelScope.launch {
-            repository.observarTodos().collect { lista ->
+            dao.observarTodos().collect { lista ->
                 documentos.clear()
                 documentos.addAll(lista.map { it.toModel() })
             }
@@ -196,14 +186,6 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
                 )
         }
 
-    fun cargarVersiones(documentoId: Int) {
-        viewModelScope.launch {
-            val versiones = versionDao.listarPorDocumento(documentoId)
-            versionesDocumento.clear()
-            versionesDocumento.addAll(versiones)
-        }
-    }
-
     fun prepararRegistroParaFuncionario(idFuncionario: Int) {
         limpiarFormulario()
         funcionarioId = idFuncionario
@@ -259,7 +241,7 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
         )
 
         // ROOM: la lista de los documentos se guardan aca
-        viewModelScope.launch { repository.insertar(nuevoDocumento.toEntity()) }
+        viewModelScope.launch { dao.insertar(nuevoDocumento.toEntity()) }
         documentoSeleccionado = nuevoDocumento
         return true
     }
@@ -300,74 +282,6 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
         establecerEscaneo(valoresIniciales.paginasEscaneadas, valoresIniciales.pdfEscaneado)
     }
 
-    fun prepararSolicitudCambio(): Pair<Documento, List<String>>? {
-        val original = documentoEnEdicion ?: return null
-        if (estado.isBlank()) {
-            errorEstado = "Requerido"
-            return null
-        }
-        if (motivoCambio.isBlank()) {
-            errorMotivoCambio = "Indica el motivo de la solicitud."
-            return null
-        }
-
-        val actualizado = crearPropuesta(original)
-        val cambios = cambiosEntre(original, actualizado)
-        if (cambios.isEmpty()) {
-            errorMotivoCambio = "Modifica al menos un dato antes de enviar la solicitud."
-            return null
-        }
-        return actualizado to cambios
-    }
-
-    fun prepararEdicionDirectaRRHH(): Pair<Documento, List<String>>? {
-        val original = documentoEnEdicion ?: return null
-        if (estado != "Vigente") {
-            errorEstado = "Confirma el estado Vigente para guardar la edición directa."
-            return null
-        }
-        val actualizado = crearPropuesta(original)
-        val cambios = cambiosEntre(original, actualizado)
-        if (cambios.isEmpty()) {
-            errorEstado = "Modifica algún dato antes de guardar."
-            return null
-        }
-        return actualizado to cambios
-    }
-
-    fun guardarEdicionDirectaRRHH(
-        usuario: Usuario,
-        propuesta: Documento,
-        camposAfectados: List<String>,
-        alCompletar: (Boolean) -> Unit
-    ) {
-        val original = documentoEnEdicion
-        if (usuario.rol != RolUsuario.RECURSOS_HUMANOS || original == null ||
-            original.id != propuesta.id || propuesta.estado != "Vigente"
-        ) {
-            alCompletar(false)
-            return
-        }
-        viewModelScope.launch {
-            runCatching {
-                solicitudCambioRepository.actualizarDirectamentePorRecursosHumanos(
-                    documentoId = original.id,
-                    usuarioId = usuario.id,
-                    propuesta = propuesta,
-                    camposAfectados = camposAfectados
-                )
-            }.onSuccess { guardado ->
-                if (guardado) {
-                    documentoSeleccionado = propuesta
-                    documentoEnEdicion = null
-                }
-                alCompletar(guardado)
-            }.onFailure {
-                alCompletar(false)
-            }
-        }
-    }
-
     private fun crearPropuesta(original: Documento): Documento {
         val especificacion = when (tipo) {
             "Laboral" -> EspecificacionDocumento.Laboral(subtipoLaboral)
@@ -386,13 +300,5 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
             paginasEscaneadas = paginasEscaneadas.toList(),
             pdfEscaneado = pdfEscaneado
         )
-    }
-
-    private fun cambiosEntre(antes: Documento, despues: Documento): List<String> = buildList {
-        if (antes.estado != despues.estado) add("estado (${antes.estado} → ${despues.estado})")
-        if (antes.clasificacion != despues.clasificacion) add("datos del documento")
-        if (antes.paginasEscaneadas != despues.paginasEscaneadas || antes.pdfEscaneado != despues.pdfEscaneado) {
-            add("archivo escaneado")
-        }
     }
 }
