@@ -304,7 +304,7 @@ abstract class AppDatabase : RoomDatabase() {
         // cuentas para entrar a la app
         private val usuariosEjem = listOf(
             Triple("Macarena Espinoza S", "12345678-5", RolUsuario.ADMINISTRADOR_SISTEMA),
-            Triple("Benjamin Gonzales", "22222222-2", RolUsuario.RECURSOS_HUMANOS),
+            Triple("Benjamin Gonzalez", "22222222-2", RolUsuario.RECURSOS_HUMANOS),
             Triple("Franchesco Ejistre", "11111111-1", RolUsuario.FUNCIONARIO),
             Triple("Alexandra Smith","33333333-3", RolUsuario.JEFATURA)
         )
