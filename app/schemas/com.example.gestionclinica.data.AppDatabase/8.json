@@ -1,0 +1,688 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 8,
+    "identityHash": "1e0490f9921afbd7c3a2efcced438bb3",
+    "entities": [
+      {
+        "tableName": "funcionarios",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `rut` TEXT NOT NULL, `nombre` TEXT NOT NULL, `centroSalud` TEXT NOT NULL, `cargo` TEXT NOT NULL, `profesion` TEXT NOT NULL, `tipoContrato` TEXT NOT NULL, `fechaIngreso` TEXT NOT NULL, `situacionContractual` TEXT NOT NULL, `estado` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rut",
+            "columnName": "rut",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "centroSalud",
+            "columnName": "centroSalud",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cargo",
+            "columnName": "cargo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profesion",
+            "columnName": "profesion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipoContrato",
+            "columnName": "tipoContrato",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaIngreso",
+            "columnName": "fechaIngreso",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "situacionContractual",
+            "columnName": "situacionContractual",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_funcionarios_rut",
+            "unique": true,
+            "columnNames": [
+              "rut"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_funcionarios_rut` ON `${TABLE_NAME}` (`rut`)"
+          }
+        ]
+      },
+      {
+        "tableName": "documentos",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `funcionarioId` INTEGER NOT NULL, `usuarioCargaId` INTEGER NOT NULL, `fechaCarga` TEXT NOT NULL, `estado` TEXT NOT NULL, `tipo` TEXT NOT NULL, `subtipoLaboral` TEXT, `tipoSolicitud` TEXT, `respaldo` TEXT, `fechaInicio` TEXT, `fechaFin` TEXT, `estadoAprobacion` TEXT, `nombreCurso` TEXT, `certificadoRespaldo` TEXT, `cantidadHoras` INTEGER, `estadoValidacion` TEXT, `paginasEscaneadas` TEXT NOT NULL, `pdfEscaneado` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "funcionarioId",
+            "columnName": "funcionarioId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "usuarioCargaId",
+            "columnName": "usuarioCargaId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaCarga",
+            "columnName": "fechaCarga",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "subtipoLaboral",
+            "columnName": "subtipoLaboral",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "tipoSolicitud",
+            "columnName": "tipoSolicitud",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "respaldo",
+            "columnName": "respaldo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fechaInicio",
+            "columnName": "fechaInicio",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fechaFin",
+            "columnName": "fechaFin",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "estadoAprobacion",
+            "columnName": "estadoAprobacion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nombreCurso",
+            "columnName": "nombreCurso",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "certificadoRespaldo",
+            "columnName": "certificadoRespaldo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "cantidadHoras",
+            "columnName": "cantidadHoras",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "estadoValidacion",
+            "columnName": "estadoValidacion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "paginasEscaneadas",
+            "columnName": "paginasEscaneadas",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pdfEscaneado",
+            "columnName": "pdfEscaneado",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_documentos_funcionarioId",
+            "unique": false,
+            "columnNames": [
+              "funcionarioId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_documentos_funcionarioId` ON `${TABLE_NAME}` (`funcionarioId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "registros_trazabilidad",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `documentoId` INTEGER NOT NULL, `usuarioId` INTEGER NOT NULL, `fechaHora` TEXT NOT NULL, `accionRealizada` TEXT NOT NULL, `detalles` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "documentoId",
+            "columnName": "documentoId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "usuarioId",
+            "columnName": "usuarioId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaHora",
+            "columnName": "fechaHora",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "accionRealizada",
+            "columnName": "accionRealizada",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "detalles",
+            "columnName": "detalles",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_registros_trazabilidad_documentoId",
+            "unique": false,
+            "columnNames": [
+              "documentoId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_registros_trazabilidad_documentoId` ON `${TABLE_NAME}` (`documentoId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "usuarios",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nombre` TEXT NOT NULL, `rut` TEXT NOT NULL, `rol` TEXT NOT NULL, `activo` INTEGER NOT NULL, `passwordHash` TEXT NOT NULL, `salt` TEXT NOT NULL, `centroAsignado` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nombre",
+            "columnName": "nombre",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rut",
+            "columnName": "rut",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rol",
+            "columnName": "rol",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activo",
+            "columnName": "activo",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "passwordHash",
+            "columnName": "passwordHash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "salt",
+            "columnName": "salt",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "centroAsignado",
+            "columnName": "centroAsignado",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_usuarios_rut",
+            "unique": true,
+            "columnNames": [
+              "rut"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_usuarios_rut` ON `${TABLE_NAME}` (`rut`)"
+          }
+        ]
+      },
+      {
+        "tableName": "solicitudes_cambio_documento",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `documentoId` INTEGER NOT NULL, `solicitanteId` INTEGER NOT NULL, `fechaSolicitud` TEXT NOT NULL, `estado` TEXT NOT NULL, `motivo` TEXT NOT NULL, `camposAfectados` TEXT NOT NULL, `observacionRevision` TEXT, `revisorId` INTEGER, `fechaRevision` TEXT, `solicitudAnteriorId` INTEGER, `propuesta_funcionarioId` INTEGER NOT NULL, `propuesta_usuarioCargaId` INTEGER NOT NULL, `propuesta_fechaCarga` TEXT NOT NULL, `propuesta_estado` TEXT NOT NULL, `propuesta_tipo` TEXT NOT NULL, `propuesta_subtipoLaboral` TEXT, `propuesta_tipoSolicitud` TEXT, `propuesta_respaldo` TEXT, `propuesta_fechaInicio` TEXT, `propuesta_fechaFin` TEXT, `propuesta_estadoAprobacion` TEXT, `propuesta_nombreCurso` TEXT, `propuesta_certificadoRespaldo` TEXT, `propuesta_cantidadHoras` INTEGER, `propuesta_estadoValidacion` TEXT, `propuesta_paginasEscaneadas` TEXT NOT NULL, `propuesta_pdfEscaneado` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "documentoId",
+            "columnName": "documentoId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "solicitanteId",
+            "columnName": "solicitanteId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaSolicitud",
+            "columnName": "fechaSolicitud",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "estado",
+            "columnName": "estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "motivo",
+            "columnName": "motivo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "camposAfectados",
+            "columnName": "camposAfectados",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "observacionRevision",
+            "columnName": "observacionRevision",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "revisorId",
+            "columnName": "revisorId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "fechaRevision",
+            "columnName": "fechaRevision",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "solicitudAnteriorId",
+            "columnName": "solicitudAnteriorId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "propuesta.funcionarioId",
+            "columnName": "propuesta_funcionarioId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "propuesta.usuarioCargaId",
+            "columnName": "propuesta_usuarioCargaId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "propuesta.fechaCarga",
+            "columnName": "propuesta_fechaCarga",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "propuesta.estado",
+            "columnName": "propuesta_estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "propuesta.tipo",
+            "columnName": "propuesta_tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "propuesta.subtipoLaboral",
+            "columnName": "propuesta_subtipoLaboral",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "propuesta.tipoSolicitud",
+            "columnName": "propuesta_tipoSolicitud",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "propuesta.respaldo",
+            "columnName": "propuesta_respaldo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "propuesta.fechaInicio",
+            "columnName": "propuesta_fechaInicio",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "propuesta.fechaFin",
+            "columnName": "propuesta_fechaFin",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "propuesta.estadoAprobacion",
+            "columnName": "propuesta_estadoAprobacion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "propuesta.nombreCurso",
+            "columnName": "propuesta_nombreCurso",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "propuesta.certificadoRespaldo",
+            "columnName": "propuesta_certificadoRespaldo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "propuesta.cantidadHoras",
+            "columnName": "propuesta_cantidadHoras",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "propuesta.estadoValidacion",
+            "columnName": "propuesta_estadoValidacion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "propuesta.paginasEscaneadas",
+            "columnName": "propuesta_paginasEscaneadas",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "propuesta.pdfEscaneado",
+            "columnName": "propuesta_pdfEscaneado",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_solicitudes_cambio_documento_documentoId",
+            "unique": false,
+            "columnNames": [
+              "documentoId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_solicitudes_cambio_documento_documentoId` ON `${TABLE_NAME}` (`documentoId`)"
+          },
+          {
+            "name": "index_solicitudes_cambio_documento_solicitanteId",
+            "unique": false,
+            "columnNames": [
+              "solicitanteId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_solicitudes_cambio_documento_solicitanteId` ON `${TABLE_NAME}` (`solicitanteId`)"
+          },
+          {
+            "name": "index_solicitudes_cambio_documento_estado",
+            "unique": false,
+            "columnNames": [
+              "estado"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_solicitudes_cambio_documento_estado` ON `${TABLE_NAME}` (`estado`)"
+          }
+        ]
+      },
+      {
+        "tableName": "versiones_documento",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `documentoId` INTEGER NOT NULL, `numeroVersion` INTEGER NOT NULL, `fechaRegistro` TEXT NOT NULL, `usuarioCambioId` INTEGER NOT NULL, `solicitudId` INTEGER, `contenido_funcionarioId` INTEGER NOT NULL, `contenido_usuarioCargaId` INTEGER NOT NULL, `contenido_fechaCarga` TEXT NOT NULL, `contenido_estado` TEXT NOT NULL, `contenido_tipo` TEXT NOT NULL, `contenido_subtipoLaboral` TEXT, `contenido_tipoSolicitud` TEXT, `contenido_respaldo` TEXT, `contenido_fechaInicio` TEXT, `contenido_fechaFin` TEXT, `contenido_estadoAprobacion` TEXT, `contenido_nombreCurso` TEXT, `contenido_certificadoRespaldo` TEXT, `contenido_cantidadHoras` INTEGER, `contenido_estadoValidacion` TEXT, `contenido_paginasEscaneadas` TEXT NOT NULL, `contenido_pdfEscaneado` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "documentoId",
+            "columnName": "documentoId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "numeroVersion",
+            "columnName": "numeroVersion",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fechaRegistro",
+            "columnName": "fechaRegistro",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "usuarioCambioId",
+            "columnName": "usuarioCambioId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "solicitudId",
+            "columnName": "solicitudId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "contenido.funcionarioId",
+            "columnName": "contenido_funcionarioId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contenido.usuarioCargaId",
+            "columnName": "contenido_usuarioCargaId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contenido.fechaCarga",
+            "columnName": "contenido_fechaCarga",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contenido.estado",
+            "columnName": "contenido_estado",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contenido.tipo",
+            "columnName": "contenido_tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contenido.subtipoLaboral",
+            "columnName": "contenido_subtipoLaboral",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contenido.tipoSolicitud",
+            "columnName": "contenido_tipoSolicitud",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contenido.respaldo",
+            "columnName": "contenido_respaldo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contenido.fechaInicio",
+            "columnName": "contenido_fechaInicio",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contenido.fechaFin",
+            "columnName": "contenido_fechaFin",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contenido.estadoAprobacion",
+            "columnName": "contenido_estadoAprobacion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contenido.nombreCurso",
+            "columnName": "contenido_nombreCurso",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contenido.certificadoRespaldo",
+            "columnName": "contenido_certificadoRespaldo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contenido.cantidadHoras",
+            "columnName": "contenido_cantidadHoras",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "contenido.estadoValidacion",
+            "columnName": "contenido_estadoValidacion",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "contenido.paginasEscaneadas",
+            "columnName": "contenido_paginasEscaneadas",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contenido.pdfEscaneado",
+            "columnName": "contenido_pdfEscaneado",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_versiones_documento_documentoId_numeroVersion",
+            "unique": true,
+            "columnNames": [
+              "documentoId",
+              "numeroVersion"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_versiones_documento_documentoId_numeroVersion` ON `${TABLE_NAME}` (`documentoId`, `numeroVersion`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1e0490f9921afbd7c3a2efcced438bb3')"
+    ]
+  }
+}
