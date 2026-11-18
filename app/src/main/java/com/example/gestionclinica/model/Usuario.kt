@@ -11,7 +11,7 @@ enum class RolUsuario {
 }
 
 data class Usuario(
-    val id: Int,
+    val id: Int = 0,
     val nombre: String,
     val rut: String,
     val rol: RolUsuario,

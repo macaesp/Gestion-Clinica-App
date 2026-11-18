@@ -1,5 +1,7 @@
 package com.example.gestionclinica.navigation
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
@@ -33,10 +35,8 @@ import com.example.gestionclinica.viewmodel.AuthViewModel
 import com.example.gestionclinica.viewmodel.DocumentoViewModel
 import com.example.gestionclinica.viewmodel.FuncionarioViewModel
 import com.example.gestionclinica.viewmodel.TrazabilidadViewModel
-import com.example.gestionclinica.viewmodel.SolicitudCambioViewModel
 import com.example.gestionclinica.model.RolUsuario
 import com.example.gestionclinica.security.AccesoporRol
-import com.example.gestionclinica.security.SolicitudesCambios
 
 private data class DestinoInferior(
     val ruta: String,
@@ -44,13 +44,13 @@ private data class DestinoInferior(
     val icono: ImageVector
 )
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun AppNavigation(viewModel: DocumentoViewModel) {
     val navController = rememberNavController()
     val funcionarioViewModel: FuncionarioViewModel = viewModel()
     val authViewModel: AuthViewModel = viewModel()
     val trazabilidadViewModel: TrazabilidadViewModel = viewModel()
-    val solicitudCambioViewModel: SolicitudCambioViewModel = viewModel()
 
     val rol = authViewModel.usuarioActual?.rol
     val esFuncionario = rol.esFuncionario()
@@ -208,12 +208,25 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
 
             composable("perfil") {
                 if (esFuncionario) {
-                    PerfilFuncionarioScreen(
-                        funcionario = todosLosFuncionarios.firstOrNull {
-                            it.id == funcionarioIdPermitido
-                        },
-                        onVolver = { navController.popBackStack() }
-                    )
+                    val funcionarioActual = todosLosFuncionarios.firstOrNull {
+                        it.id == funcionarioIdPermitido
+                    }
+                    if (funcionarioActual != null) {
+                        funcionarioViewModel.seleccionarFuncionario(funcionarioActual)
+                        ExpedienteScreen(
+                            viewModel = funcionarioViewModel,
+                            onVerDocumentos = { navController.navigate("documentos") },
+                            onRegistrarDocumento = {
+                                viewModel.prepararRegistroParaFuncionario(funcionarioActual.id)
+                                navController.navigate("registro")
+                            },
+                            onVolver = { navController.popBackStack() }
+                        )
+                    } else {
+                        navController.navigate("home") {
+                            popUpTo("home") { inclusive = false }
+                        }
+                    }
                 } else {
                     navController.navigate("home") {
                         popUpTo("home") { inclusive = false }
@@ -222,33 +235,8 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
             }
 
             composable("solicitudesCambio") {
-                val usuario = usuarioAutenticado
-                if (usuario != null) {
-                    SolicitudesCambioScreen(
-                        usuario = usuario,
-                        viewModel = solicitudCambioViewModel,
-                        documentos = viewModel.documentos,
-                        funcionarios = todosLosFuncionarios,
-                        onVolver = { navController.popBackStack() },
-                        onCorregir = { solicitud ->
-                            val original = viewModel.documentos.firstOrNull {
-                                it.id == solicitud.documentoId
-                            }
-                            if (original != null) {
-                                viewModel.prepararEdicion(
-                                    documento = original,
-                                    valoresIniciales = solicitudCambioViewModel
-                                        .propuestaComoDocumento(solicitud),
-                                    solicitudAnteriorId = solicitud.id
-                                )
-                                navController.navigate("registro")
-                            }
-                        }
-                    )
-                } else {
-                    navController.navigate("login") {
-                        popUpTo("home") { inclusive = true }
-                    }
+                navController.navigate("home") {
+                    popUpTo("home") { inclusive = false }
                 }
             }
 
@@ -339,16 +327,7 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
 
             composable("registro") {
                 val documentoEnEdicion = viewModel.documentoEnEdicion
-                val puedeSolicitarEdicion = documentoEnEdicion != null &&
-                    SolicitudesCambios.puedeSolicitar(
-                        usuarioAutenticado,
-                        documentoEnEdicion,
-                        documentoEnEdicion,
-                        todosLosFuncionarios.firstOrNull {
-                            it.id == documentoEnEdicion.funcionarioId
-                        }
-                    )
-                if (rol.puedeRegistrarDocumentos() || puedeSolicitarEdicion) {
+                if (rol.puedeRegistrarDocumentos() || documentoEnEdicion != null) {
                     RegistroDocumentoScreen(
                         viewModel = viewModel,
                         usuarioId = authViewModel.usuarioActual?.id ?: 0,
@@ -356,11 +335,8 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
                         edicionDirectaRecursosHumanos =
                             documentoEnEdicion != null && rol == RolUsuario.RECURSOS_HUMANOS,
                         funcionarioId = funcionarioIdPermitido,
-                        mensajeSolicitud = solicitudCambioViewModel.mensaje,
-                        enviandoSolicitud = solicitudCambioViewModel.procesando,
                         onDocumentoGuardado = {
-                            val idUsuario =
-                                authViewModel.usuarioActual?.id ?: 0
+                            val idUsuario = authViewModel.usuarioActual?.id ?: 0
                             val docNuevo = viewModel.documentoSeleccionado
 
                             if (docNuevo != null) {
@@ -375,37 +351,6 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
 
                             navController.navigate("detalle") {
                                 popUpTo("registro") { inclusive = true }
-                            }
-                        },
-                        onSolicitudCambio = { propuesta, cambios ->
-                            val usuario = usuarioAutenticado
-                            val original = viewModel.documentoEnEdicion
-                            if (usuario != null && original != null) {
-                                solicitudCambioViewModel.enviar(
-                                    usuario = usuario,
-                                    original = original,
-                                    propuesta = propuesta,
-                                    motivo = viewModel.motivoCambio,
-                                    camposAfectados = cambios,
-                                    funcionarios = todosLosFuncionarios,
-                                    solicitudAnteriorId = viewModel.solicitudAnteriorId,
-                                    alCompletar = { navController.popBackStack() }
-                                )
-                            }
-                        },
-                        onEdicionDirectaGuardada = { propuesta, cambios, completar ->
-                            val usuario = usuarioAutenticado
-                            if (usuario == null || usuario.rol != RolUsuario.RECURSOS_HUMANOS) {
-                                completar(false)
-                            } else {
-                                viewModel.guardarEdicionDirectaRRHH(
-                                    usuario,
-                                    propuesta,
-                                    cambios
-                                ) { guardado ->
-                                    completar(guardado)
-                                    if (guardado) navController.popBackStack()
-                                }
                             }
                         },
                         onVolver = { navController.popBackStack() }
@@ -442,15 +387,10 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
                             .reversed(),
                         nombreUsuario = trazabilidadViewModel::nombreUsuario,
                         mostrarHistorial = true,
-                        puedeSolicitarCambio = SolicitudesCambios.puedeSolicitar(
-                            usuarioAutenticado,
-                            docActual,
-                            docActual,
-                            todosLosFuncionarios.firstOrNull { it.id == docActual.funcionarioId }
-                        ),
+                        puedeSolicitarCambio = rol == RolUsuario.RECURSOS_HUMANOS,
                         etiquetaAccionEdicion =
                             if (rol == RolUsuario.RECURSOS_HUMANOS) "Modificar documento"
-                            else "Solicitar modificación",
+                            else "Editar documento",
                         onEditar = {
                             viewModel.prepararEdicion(docActual)
                             navController.navigate("registro")

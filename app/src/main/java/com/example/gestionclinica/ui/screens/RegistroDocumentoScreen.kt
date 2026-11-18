@@ -256,44 +256,16 @@ fun RegistroDocumentoScreen(
 
             Button(
                 onClick = {
-                    if (enEdicion && edicionDirectaRecursosHumanos) {
-                        val edicion = viewModel.prepararEdicionDirectaRRHH()
-                        if (edicion != null) {
-                            guardandoDirecto = true
-                            onEdicionDirectaGuardada(edicion.first, edicion.second) { guardado ->
-                                guardandoDirecto = false
-                                Toast.makeText(
-                                    context,
-                                    if (guardado) "Cambios guardados y documento marcado como vigente."
-                                    else "No se pudieron guardar los cambios.",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    } else if (enEdicion) {
-                        val solicitud = viewModel.prepararSolicitudCambio()
-                        if (solicitud != null) {
-                            onSolicitudCambio(solicitud.first, solicitud.second)
-                        }
-                    } else if (viewModel.guardarDocumento(usuarioId)) {
+                    if (viewModel.guardarDocumento(usuarioId)) {
                         onDocumentoGuardado()
                     }
                 },
                 shape = MaterialTheme.shapes.medium,
-                enabled = !enviandoSolicitud && !guardandoDirecto,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
             ) {
-                Text(
-                    when {
-                        (enviandoSolicitud || guardandoDirecto) && edicionDirectaRecursosHumanos -> "Guardando…"
-                        enviandoSolicitud -> "Enviando…"
-                        !enEdicion -> "Guardar documento"
-                        edicionDirectaRecursosHumanos -> "Guardar cambios y marcar vigente"
-                        else -> "Enviar solicitud a revisión"
-                    }
-                )
+                Text(if (!enEdicion) "Guardar documento" else "Guardar cambios")
             }
             Spacer(modifier = Modifier.height(8.dp))
         }

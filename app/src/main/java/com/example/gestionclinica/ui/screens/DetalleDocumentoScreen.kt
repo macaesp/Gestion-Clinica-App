@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.example.gestionclinica.model.EspecificacionDocumento
 import com.example.gestionclinica.model.RegistroTrazabilidad
-import com.example.gestionclinica.data.toDocumento
 import com.example.gestionclinica.ui.components.EmptyState
 import com.example.gestionclinica.ui.components.IconBadge
 import com.example.gestionclinica.ui.components.InfoRow
@@ -68,9 +67,6 @@ fun DetalleDocumentoScreen(
     onEditar: () -> Unit = {}
 ) {
     val documento = viewModel.documentoSeleccionado
-    LaunchedEffect(documento?.id) {
-        documento?.id?.let(viewModel::cargarVersiones)
-    }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     var exportando by remember { mutableStateOf(false) }
@@ -211,19 +207,6 @@ fun DetalleDocumentoScreen(
                             text = "No hay detalles específicos adicionales.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            val versiones = viewModel.versionesDocumento.filter { it.documentoId == documento.id }
-            if (versiones.isNotEmpty()) {
-                SectionCard(title = "Versiones anteriores") {
-                    versiones.forEach { version ->
-                        val anterior = version.contenido.toDocumento(documento.id)
-                        InfoRow(
-                            "Versión ${version.numeroVersion} · ${version.fechaRegistro}",
-                            "${anterior.clasificacion.nombreCategoria()} · ${anterior.clasificacion.resumen().orEmpty()} · ${anterior.estado}"
                         )
                     }
                 }
