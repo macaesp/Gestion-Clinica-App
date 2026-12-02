@@ -12,15 +12,19 @@ import com.example.gestionclinica.model.RegistroTrazabilidad
 import com.example.gestionclinica.model.RolUsuario
 import com.example.gestionclinica.data.daos.DocumentoDao
 import com.example.gestionclinica.data.daos.FuncionarioDao
+import com.example.gestionclinica.data.daos.SolicitudCambioDao
 import com.example.gestionclinica.data.daos.TrazabilidadDao
 import com.example.gestionclinica.data.daos.UsuarioDao
+import com.example.gestionclinica.data.daos.VersionDocumentoDao
 
 @Database(
     entities = [
         Funcionario::class,
         DocumentoEntity::class,
         RegistroTrazabilidad::class,
-        UsuarioEntity::class
+        UsuarioEntity::class,
+        SolicitudCambioEntity::class,
+        VersionDocumentoEntity::class
     ],
     version = 8,
     exportSchema = true
@@ -31,6 +35,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun funcionarioDao(): FuncionarioDao
     abstract fun documentoDao(): DocumentoDao
     abstract fun trazabilidadDao(): TrazabilidadDao
+    abstract fun solicitudCambioDao(): SolicitudCambioDao
+    abstract fun versionDocumentoDao(): VersionDocumentoDao
     abstract fun usuarioDao(): UsuarioDao
     companion object {
         @Volatile
