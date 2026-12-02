@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "rut": "12.345.678-9",
+    "nombre": "María González (prueba)",
+    "centroSalud": "CESFAM",
+    "cargo": "Enfermera",
+    "profesion": "Enfermería",
+    "tipoContrato": "Planta",
+    "fechaIngreso": "2015-03-01",
+    "situacionContractual": "Vigente",
+    "estado": "Activo"
+  },
+  {
+    "id": 2,
+    "rut": "15.678.901-2",
+    "nombre": "Juan Pérez (prueba)",
+    "centroSalud": "CECOSF",
+    "cargo": "Técnico en enfermería",
+    "profesion": "TENS",
+    "tipoContrato": "Contrata",
+    "fechaIngreso": "2018-06-15",
+    "situacionContractual": "Vigente",
+    "estado": "Activo"
+  }
+]

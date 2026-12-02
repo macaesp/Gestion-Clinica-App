@@ -1,9 +1,15 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
+
+val firmaProperties = Properties()
+val firmaFile = rootProject.file("firma-local/firma.properties")
+if (firmaFile.exists()) firmaFile.inputStream().use { firmaProperties.load(it) }
 
 android {
     namespace = "com.example.gestionclinica"
@@ -22,8 +28,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (firmaFile.exists()) {
+            create("firmaLocal") {
+                storeFile = rootProject.file(firmaProperties.getProperty("storeFile"))
+                storePassword = firmaProperties.getProperty("storePassword")
+                keyAlias = firmaProperties.getProperty("keyAlias")
+                keyPassword = firmaProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (firmaFile.exists()) signingConfig = signingConfigs.getByName("firmaLocal")
             isMinifyEnabled = false
 
             proguardFiles(
@@ -53,6 +71,11 @@ ksp {
 }
 
 dependencies {
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.mockwebserver)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

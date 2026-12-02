@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Firma privada y archivos temporales de Kotlin
+/firma-local/
+*.jks
+*.keystore
+.kotlin/

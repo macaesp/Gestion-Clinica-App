@@ -12,6 +12,7 @@ import com.example.gestionclinica.data.AppDatabase
 import com.example.gestionclinica.model.Funcionario
 import com.example.gestionclinica.model.Usuario
 import com.example.gestionclinica.security.AccesoporRol
+import com.example.gestionclinica.security.ValidacionFuncionario
 import kotlinx.coroutines.launch
 
 class FuncionarioViewModel(application: Application) : AndroidViewModel(application) {
@@ -28,7 +29,7 @@ class FuncionarioViewModel(application: Application) : AndroidViewModel(applicat
 
     // Espejo en memoria de la tabla "funcionarios"; se actualiza solo cuando cambia la BD.
     private val funcionarios = mutableStateListOf<Funcionario>()
-    private var usuarioAutorizado: Usuario? = null
+    private var usuarioAutorizado by mutableStateOf<Usuario?>(null)
 
     val todosLosFuncionarios: List<Funcionario>
         get() = funcionarios.toList()
@@ -66,6 +67,13 @@ class FuncionarioViewModel(application: Application) : AndroidViewModel(applicat
         ) {
             funcionarioSeleccionado = null
         }
+    }
+
+    // Reutiliza los permisos y la búsqueda también para la consulta remota.
+    fun filtrarRemotos(lista: List<Funcionario>): List<Funcionario> = lista.filter {
+        AccesoporRol.puedeVerExpediente(usuarioAutorizado, it) &&
+            (busqueda.isBlank() || it.nombre.contains(busqueda, true) ||
+                it.rut.contains(busqueda, true) || it.cargo.contains(busqueda, true))
     }
 
     fun cambiarBusqueda(valor: String) {
@@ -146,7 +154,7 @@ class FuncionarioViewModel(application: Application) : AndroidViewModel(applicat
         errorNombre = if (nuevoNombre.isBlank()) "Requerido" else null
         errorCentroSalud = if (nuevoCentroSalud.isBlank()) "Requerido" else null
         errorCargo = if (nuevoCargo.isBlank()) "Requerido" else null
-        errorFecha = if (fecha.isNotEmpty() && !formatoFecha.matches(fecha)) "Formato: YYYY-MM-DD" else null
+        errorFecha = if (!ValidacionFuncionario.fechaIngresoValida(fecha)) "Ingresa una fecha válida: YYYY-MM-DD" else null
 
         if (listOf(errorRut, errorNombre, errorCentroSalud, errorCargo, errorFecha).any { it != null }) {
             return false
@@ -176,7 +184,6 @@ class FuncionarioViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     private val formatoRut = Regex("^\\d{1,2}(\\.?\\d{3}){2}-[\\dkK]$")
-    private val formatoFecha = Regex("^\\d{4}-\\d{2}-\\d{2}$")
 
     private fun normalizarRut(rut: String): String = rut.replace(".", "").uppercase()
 }
