@@ -1,7 +1,5 @@
 package com.example.gestionclinica.ui.screens
-import android.os.Build
 import android.widget.Toast
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,7 +43,6 @@ import com.example.gestionclinica.viewmodel.DocumentoViewModel
 private val tiposDocumento = listOf("Laboral", "Permiso", "Capacitacion", "General")
 private val estadosDocumento = listOf("Vigente", "Pendiente", "Vencido")
 
-@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun RegistroDocumentoScreen(
     viewModel: DocumentoViewModel,

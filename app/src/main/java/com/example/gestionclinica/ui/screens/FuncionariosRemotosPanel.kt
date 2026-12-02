@@ -82,7 +82,7 @@ fun FuncionariosRemotosPanel(
                         TextButton(onClick = viewModel::cargar) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Actualizar")
+                            Text("Actualizar lista")
                         }
                     }
                 }

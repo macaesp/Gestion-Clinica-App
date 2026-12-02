@@ -1,8 +1,6 @@
 package com.example.gestionclinica.viewmodel
 
 import android.app.Application
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,8 +17,9 @@ import com.example.gestionclinica.model.Usuario
 import com.example.gestionclinica.model.RolUsuario
 import com.example.gestionclinica.security.AccesoporRol
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class DocumentoViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -202,7 +201,6 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
         documentoEnEdicion = null
     }
 
-    @RequiresApi(Build.VERSION_CODES.O)
     fun guardarDocumento(usuarioLogueadoId: Int = 1): Boolean {
         if (tipo.isBlank()) { errorTipo = "Requerido"; return false }
         if (funcionarioId == null) { errorFuncionario = "Requerido"; return false }
@@ -233,7 +231,7 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
             id = nuevoId,
             funcionarioId = funcionarioId!!,
             usuarioCargaId = usuarioLogueadoId,
-            fechaCarga = LocalDate.now().format(DateTimeFormatter.ISO_DATE),
+            fechaCarga = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date()),
             estado = estado,
             clasificacion = especificacion,
             paginasEscaneadas = paginasEscaneadas.toList(),

@@ -22,5 +22,17 @@
     "fechaIngreso": "2018-06-15",
     "situacionContractual": "Vigente",
     "estado": "Activo"
+  },
+  {
+    "id": 3,
+    "rut": "23.456.123-3",
+    "nombre": "Eustaquio Primero",
+    "centroSalud": "CECOSF",
+    "cargo": "Técnico en enfermería",
+    "profesion": "Doctor",
+    "tipoContrato": "Contrata",
+    "fechaIngreso": "2011-06-15",
+    "situacionContractual": "Vigente",
+    "estado": "Activo"
   }
 ]

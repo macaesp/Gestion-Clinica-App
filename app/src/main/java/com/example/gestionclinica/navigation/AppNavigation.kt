@@ -1,7 +1,5 @@
 package com.example.gestionclinica.navigation
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
@@ -44,7 +42,6 @@ private data class DestinoInferior(
     val icono: ImageVector
 )
 
-@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun AppNavigation(viewModel: DocumentoViewModel) {
     val navController = rememberNavController()
