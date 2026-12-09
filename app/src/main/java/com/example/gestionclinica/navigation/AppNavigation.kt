@@ -2,7 +2,6 @@ package com.example.gestionclinica.navigation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.People
@@ -36,8 +35,6 @@ import com.example.gestionclinica.viewmodel.FuncionarioViewModel
 import com.example.gestionclinica.viewmodel.TrazabilidadViewModel
 import com.example.gestionclinica.model.RolUsuario
 import com.example.gestionclinica.security.AccesoporRol
-import com.example.gestionclinica.security.SolicitudesCambios
-import com.example.gestionclinica.viewmodel.SolicitudCambioViewModel
 
 private data class DestinoInferior(
     val ruta: String,
@@ -51,7 +48,6 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
     val funcionarioViewModel: FuncionarioViewModel = viewModel()
     val authViewModel: AuthViewModel = viewModel()
     val trazabilidadViewModel: TrazabilidadViewModel = viewModel()
-    val solicitudesViewModel: SolicitudCambioViewModel = viewModel()
 
     val rol = authViewModel.usuarioActual?.rol
     val esFuncionario = rol.esFuncionario()
@@ -76,7 +72,6 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
 
     val destinos = buildList {
         add(DestinoInferior("home", "Inicio", Icons.Default.Home))
-        add(DestinoInferior("mensajes", "Mensajes", androidx.compose.material.icons.Icons.AutoMirrored.Filled.Chat))
 
         if (!esFuncionario && rol != RolUsuario.ADMINISTRADOR_SISTEMA) {
             add(DestinoInferior("funcionarios", "Funcionarios", Icons.Default.People))
@@ -195,12 +190,6 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
                 )
             }
 
-            composable("mensajes") {
-                usuarioAutenticado?.let { usuario ->
-                    ChatPanel(usuario = usuario)
-                }
-            }
-
             composable("gestionUsuarios") {
                 if (rol.puedeGestionarCuentas()) {
                     GestionUsuariosScreen(
@@ -243,24 +232,8 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
             }
 
             composable("solicitudesCambio") {
-                usuarioAutenticado?.let { usuario ->
-                    SolicitudesCambioScreen(
-                        usuario = usuario,
-                        viewModel = solicitudesViewModel,
-                        documentos = viewModel.documentosVisibles(funcionarioIdPermitido),
-                        funcionarios = todosLosFuncionarios,
-                        onVolver = { navController.popBackStack() },
-                        onCorregir = { solicitud ->
-                            val original = viewModel.documentos.firstOrNull { it.id == solicitud.documentoId }
-                            if (original != null && solicitud.solicitanteId == usuario.id &&
-                                solicitudesViewModel.esRechazada(solicitud) &&
-                                solicitudesViewModel.puedeVerSolicitud(usuario, solicitud, viewModel.documentos, todosLosFuncionarios)) {
-                                solicitudesViewModel.limpiarMensaje()
-                                viewModel.prepararEdicion(original, solicitudesViewModel.propuestaComoDocumento(solicitud), solicitud.id)
-                                navController.navigate("registro")
-                            }
-                        }
-                    )
+                navController.navigate("home") {
+                    popUpTo("home") { inclusive = false }
                 }
             }
 
@@ -271,7 +244,6 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
                     }
                 } else {
                     FuncionariosScreen(
-                        usuario = usuarioAutenticado,
                         viewModel = funcionarioViewModel,
                         onFuncionarioClick = { funcionario ->
                             funcionarioViewModel.seleccionarFuncionario(funcionario)
@@ -360,29 +332,11 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
                         edicionDirectaRecursosHumanos =
                             documentoEnEdicion != null && rol == RolUsuario.RECURSOS_HUMANOS,
                         funcionarioId = funcionarioIdPermitido,
-                        mensajeSolicitud = solicitudesViewModel.mensaje,
-                        enviandoSolicitud = solicitudesViewModel.procesando,
-                        onSolicitudCambio = { propuesta, campos ->
-                            val usuario = usuarioAutenticado
-                            if (usuario != null && documentoEnEdicion != null) {
-                                solicitudesViewModel.enviar(
-                                    usuario, documentoEnEdicion, propuesta, viewModel.motivoCambio,
-                                    campos, todosLosFuncionarios, viewModel.solicitudAnteriorId
-                                ) {
-                                    viewModel.limpiarFormulario()
-                                    navController.navigate("solicitudesCambio") {
-                                        popUpTo("registro") { inclusive = true }
-                                        launchSingleTop = true
-                                    }
-                                }
-                            }
-                        },
-                        onEdicionDirectaGuardada = viewModel::guardarEdicionDirecta,
                         onDocumentoGuardado = {
                             val idUsuario = authViewModel.usuarioActual?.id ?: 0
                             val docNuevo = viewModel.documentoSeleccionado
 
-                            if (docNuevo != null && documentoEnEdicion == null) {
+                            if (docNuevo != null) {
                                 trazabilidadViewModel.registrarAccion(
                                     documentoId = docNuevo.id,
                                     usuarioId = idUsuario,
@@ -430,15 +384,11 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
                             .reversed(),
                         nombreUsuario = trazabilidadViewModel::nombreUsuario,
                         mostrarHistorial = true,
-                        puedeSolicitarCambio = SolicitudesCambios.puedeSolicitar(
-                            usuarioAutenticado, docActual, docActual,
-                            todosLosFuncionarios.firstOrNull { it.id == docActual.funcionarioId }
-                        ),
+                        puedeSolicitarCambio = rol == RolUsuario.RECURSOS_HUMANOS,
                         etiquetaAccionEdicion =
                             if (rol == RolUsuario.RECURSOS_HUMANOS) "Modificar documento"
-                            else "Solicitar modificación",
+                            else "Editar documento",
                         onEditar = {
-                            solicitudesViewModel.limpiarMensaje()
                             viewModel.prepararEdicion(docActual)
                             navController.navigate("registro")
                         },

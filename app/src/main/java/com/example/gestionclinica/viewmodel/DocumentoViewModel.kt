@@ -16,6 +16,7 @@ import com.example.gestionclinica.model.Funcionario
 import com.example.gestionclinica.model.Usuario
 import com.example.gestionclinica.model.RolUsuario
 import com.example.gestionclinica.security.AccesoporRol
+import com.example.gestionclinica.security.ValidacionFuncionario
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -275,9 +276,25 @@ class DocumentoViewModel(application: Application, database: AppDatabase) : Andr
             errorGuardado = "Guarda la edición mediante el flujo de cambios."
             return false
         }
+        val fid = funcionarioId
         if (tipo.isBlank()) { errorTipo = "Requerido"; return false }
-        if (funcionarioId == null) { errorFuncionario = "Requerido"; return false }
+        if (fid == null) { errorFuncionario = "Requerido"; return false }
+        if (funcionariosPorId.isNotEmpty() && !funcionariosPorId.containsKey(fid)) {
+            errorFuncionario = "El funcionario seleccionado no existe"
+            return false
+        }
         if (estado.isBlank()) { errorEstado = "Requerido"; return false }
+
+        if (tipo == "Permiso") {
+            if (fechaInicio.isNotBlank() && !ValidacionFuncionario.fechaIngresoValida(fechaInicio)) {
+                errorGuardado = "La fecha de inicio debe tener formato YYYY-MM-DD"
+                return false
+            }
+            if (fechaFin.isNotBlank() && !ValidacionFuncionario.fechaIngresoValida(fechaFin)) {
+                errorGuardado = "La fecha de término debe tener formato YYYY-MM-DD"
+                return false
+            }
+        }
 
         val especificacion = when (tipo) {
             "Laboral" -> EspecificacionDocumento.Laboral(subtipo = subtipoLaboral)

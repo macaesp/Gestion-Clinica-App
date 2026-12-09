@@ -17,7 +17,11 @@ room = "2.8.4"
 ksp = "2.2.10-2.0.2"
 retrofit = "3.0.0"
 coroutinesTest = "1.10.2"
+mockito = "5.11.0"
+mockitoKotlin = "5.4.0"
 [libraries]
+mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
+mockito-kotlin = { module = "org.mockito.kotlin:mockito-kotlin", version.ref = "mockitoKotlin" }
 retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
 retrofit-gson = { module = "com.squareup.retrofit2:converter-gson", version.ref = "retrofit" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycleRuntimeKtx" }

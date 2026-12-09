@@ -87,8 +87,7 @@ fun FuncionariosScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             if (consultaRemota) {
-                if (usuario != null) ChatPanel(usuario = usuario, busqueda = viewModel.busqueda)
-                else Text("Inicia sesión para conversar con el equipo.")
+                FuncionariosRemotosPanel(filtrar = viewModel::filtrarRemotos)
             } else {
                 val lista = viewModel.funcionariosFiltrados
 
