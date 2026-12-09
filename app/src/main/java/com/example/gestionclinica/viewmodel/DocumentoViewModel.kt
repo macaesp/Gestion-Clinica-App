@@ -21,9 +21,73 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class DocumentoViewModel(application: Application) : AndroidViewModel(application) {
+class DocumentoViewModel(application: Application, database: AppDatabase) : AndroidViewModel(application) {
+    constructor(application: Application) : this(application, AppDatabase.getInstance(application))
 
-    private val dao = AppDatabase.getInstance(application).documentoDao()
+    private val dao = database.documentoDao()
+    private val cambios = com.example.gestionclinica.repository.SolicitudCambioRepository(database)
+    var errorGuardado by mutableStateOf<String?>(null)
+        private set
+    var guardandoEdicion by mutableStateOf(false)
+        private set
+
+    fun prepararPropuestaEdicion(directa: Boolean): Pair<Documento, List<String>>? {
+        errorGuardado = null
+        val original = documentoEnEdicion ?: return null
+        if (estado.isBlank()) { errorEstado = "Requerido"; return null }
+        if (directa && estado != "Vigente") {
+            errorEstado = "Confirma el estado Vigente para guardar la actualización."
+            return null
+        }
+        if (!directa && motivoCambio.isBlank()) {
+            errorMotivoCambio = "Indica el motivo de la solicitud."
+            return null
+        }
+        val propuesta = crearPropuesta(original)
+        val campos = buildList {
+            if (original.estado != propuesta.estado) add("Estado")
+            if (original.clasificacion != propuesta.clasificacion) add("Datos del documento")
+            if (original.paginasEscaneadas != propuesta.paginasEscaneadas ||
+                original.pdfEscaneado != propuesta.pdfEscaneado) add("Archivos adjuntos")
+        }
+        if (campos.isEmpty()) {
+            errorGuardado = "No hay cambios para guardar."
+            return null
+        }
+        return propuesta to campos
+    }
+
+    fun guardarEdicionDirecta(propuesta: Documento, campos: List<String>, completar: (Boolean) -> Unit) {
+        if (guardandoEdicion) return
+        val usuario = usuarioAutorizado
+        if (usuario == null || !usuario.activo || usuario.rol != RolUsuario.RECURSOS_HUMANOS ||
+            documentoEnEdicion?.id != propuesta.id ||
+            !AccesoporRol.puedeVerDocumento(usuario, propuesta, funcionariosPorId[propuesta.funcionarioId])) {
+            errorGuardado = "No tienes permiso para actualizar este documento."
+            completar(false)
+            return
+        }
+        guardandoEdicion = true
+        viewModelScope.launch {
+            try {
+                val guardado = cambios.actualizarDirectamentePorRecursosHumanos(
+                    propuesta.id, usuario.id, propuesta, campos
+                )
+                if (guardado) {
+                    documentoSeleccionado = propuesta
+                    documentoEnEdicion = null
+                } else errorGuardado = "El documento ya no existe."
+                completar(guardado)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                errorGuardado = e.message ?: "No se pudo guardar el cambio. Inténtalo de nuevo."
+                completar(false)
+            } finally {
+                guardandoEdicion = false
+            }
+        }
+    }
 
     // Último id usado; evita repetir ids si se guardan dos documentos seguidos
     // antes de que la BD notifique el cambio.
@@ -122,6 +186,9 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
             dao.observarTodos().collect { lista ->
                 documentos.clear()
                 documentos.addAll(lista.map { it.toModel() })
+                documentoSeleccionado?.let { anterior ->
+                    documentoSeleccionado = documentos.firstOrNull { it.id == anterior.id }
+                }
             }
         }
     }
@@ -191,6 +258,7 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun limpiarFormulario() {
+        errorGuardado = null
         tipo = ""; funcionarioId = null; estado = ""
         motivoCambio = ""; errorMotivoCambio = null; solicitudAnteriorId = null
         subtipoLaboral = ""
@@ -202,6 +270,11 @@ class DocumentoViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun guardarDocumento(usuarioLogueadoId: Int = 1): Boolean {
+        // Una edición nunca debe entrar por la creación de documentos.
+        if (documentoEnEdicion != null) {
+            errorGuardado = "Guarda la edición mediante el flujo de cambios."
+            return false
+        }
         if (tipo.isBlank()) { errorTipo = "Requerido"; return false }
         if (funcionarioId == null) { errorFuncionario = "Requerido"; return false }
         if (estado.isBlank()) { errorEstado = "Requerido"; return false }

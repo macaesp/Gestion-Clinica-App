@@ -17,7 +17,6 @@ import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +45,6 @@ fun LoginScreen(
     onLoginSuccess: () -> Unit
 ) {
     var mostrarPassword by remember { mutableStateOf(false) }
-    var tipoAcceso by remember { mutableStateOf("Admin") }
 
     Column(
         modifier = Modifier
@@ -73,18 +71,6 @@ fun LoginScreen(
         Spacer(modifier = Modifier.height(32.dp))
 
         SectionCard(title = "Iniciar sesión") {
-            Text("Tipo de acceso", style = MaterialTheme.typography.labelLarge)
-            Spacer(modifier = Modifier.height(8.dp))
-            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Admin", "Usuario").forEach { opcion ->
-                    FilterChip(
-                        selected = tipoAcceso == opcion,
-                        onClick = { tipoAcceso = opcion },
-                        label = { Text(opcion) }
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = authViewModel.rut,
                 onValueChange = { authViewModel.cambiarRut(it) },
@@ -135,7 +121,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             Button(
-                onClick = { authViewModel.login(tipoAcceso, onLoginSuccess) },
+                onClick = { authViewModel.login(onLoginSuccess) },
                 enabled = !authViewModel.cargando,
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier

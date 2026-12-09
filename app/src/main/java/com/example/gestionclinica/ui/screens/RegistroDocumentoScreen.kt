@@ -251,9 +251,24 @@ fun RegistroDocumentoScreen(
                 }
             }
 
+            viewModel.errorGuardado?.let {
+                Text(it, color = MaterialTheme.colorScheme.error)
+            }
             Button(
+                enabled = !enviandoSolicitud && !guardandoDirecto && !viewModel.guardandoEdicion,
                 onClick = {
-                    if (viewModel.guardarDocumento(usuarioId)) {
+                    if (enEdicion) {
+                        val cambio = viewModel.prepararPropuestaEdicion(edicionDirectaRecursosHumanos)
+                        if (cambio != null) {
+                            if (edicionDirectaRecursosHumanos) {
+                                guardandoDirecto = true
+                                onEdicionDirectaGuardada(cambio.first, cambio.second) { ok ->
+                                    guardandoDirecto = false
+                                    if (ok) onDocumentoGuardado()
+                                }
+                            } else onSolicitudCambio(cambio.first, cambio.second)
+                        }
+                    } else if (viewModel.guardarDocumento(usuarioId)) {
                         onDocumentoGuardado()
                     }
                 },
@@ -262,7 +277,7 @@ fun RegistroDocumentoScreen(
                     .fillMaxWidth()
                     .height(52.dp)
             ) {
-                Text(if (!enEdicion) "Guardar documento" else "Guardar cambios")
+                Text(if (!enEdicion) "Guardar documento" else if (edicionDirectaRecursosHumanos) "Guardar cambios" else "Enviar solicitud")
             }
             Spacer(modifier = Modifier.height(8.dp))
         }

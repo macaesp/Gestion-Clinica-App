@@ -74,7 +74,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
         errorLogin = null
     }
 
-    fun login(tipoAcceso: String, onExito: () -> Unit) {
+    fun login(onExito: () -> Unit) {
         if (cargando) return
 
         val rutBuscado = normalizarRut(rut)
@@ -108,23 +108,6 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
 
                 if (!usuario.activo) {
                     errorLogin = "Usuario inactivo"
-                    return@launch
-                }
-
-                val esAdmin = usuario.rol in setOf(
-                    RolUsuario.ADMINISTRADOR_SISTEMA,
-                    RolUsuario.RECURSOS_HUMANOS,
-                    RolUsuario.JEFATURA
-                )
-
-                val accesoCorrecto = when (tipoAcceso) {
-                    "Admin" -> esAdmin
-                    "Usuario" -> !esAdmin
-                    else -> false
-                }
-
-                if (!accesoCorrecto) {
-                    errorLogin = "La cuenta no corresponde al acceso seleccionado"
                     return@launch
                 }
 
