@@ -2,6 +2,7 @@ package com.example.gestionclinica.navigation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.People
@@ -72,6 +73,7 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
 
     val destinos = buildList {
         add(DestinoInferior("home", "Inicio", Icons.Default.Home))
+        add(DestinoInferior("mensajes", "Mensajes", androidx.compose.material.icons.Icons.AutoMirrored.Filled.Chat))
 
         if (!esFuncionario && rol != RolUsuario.ADMINISTRADOR_SISTEMA) {
             add(DestinoInferior("funcionarios", "Funcionarios", Icons.Default.People))
@@ -190,6 +192,12 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
                 )
             }
 
+            composable("mensajes") {
+                usuarioAutenticado?.let { usuario ->
+                    ChatPanel(usuario = usuario)
+                }
+            }
+
             composable("gestionUsuarios") {
                 if (rol.puedeGestionarCuentas()) {
                     GestionUsuariosScreen(
@@ -244,6 +252,7 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
                     }
                 } else {
                     FuncionariosScreen(
+                        usuario = usuarioAutenticado,
                         viewModel = funcionarioViewModel,
                         onFuncionarioClick = { funcionario ->
                             funcionarioViewModel.seleccionarFuncionario(funcionario)

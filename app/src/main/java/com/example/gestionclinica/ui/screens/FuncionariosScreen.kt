@@ -49,7 +49,8 @@ fun FuncionariosScreen(
     viewModel: FuncionarioViewModel,
     onFuncionarioClick: (Funcionario) -> Unit,
     onVolver: (() -> Unit)? = null,
-    onAgregar: (() -> Unit)? = null
+    onAgregar: (() -> Unit)? = null,
+    usuario: com.example.gestionclinica.model.Usuario? = null
 ) {
     var consultaRemota by rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize()) {
@@ -70,7 +71,7 @@ fun FuncionariosScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp),
-                placeholder = { Text("Buscar por nombre, RUT o cargo") },
+                placeholder = { Text(if (consultaRemota) "Buscar por nombre o rol" else "Buscar por nombre, RUT o cargo") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (viewModel.busqueda.isNotEmpty()) {
@@ -86,7 +87,8 @@ fun FuncionariosScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             if (consultaRemota) {
-                FuncionariosRemotosPanel(filtrar = viewModel::filtrarRemotos)
+                if (usuario != null) ChatPanel(usuario = usuario, busqueda = viewModel.busqueda)
+                else Text("Inicia sesión para conversar con el equipo.")
             } else {
                 val lista = viewModel.funcionariosFiltrados
 
