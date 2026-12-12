@@ -10,7 +10,7 @@ object RetrofitClient {
     // Backend Spring Boot local (carpeta backend), con datos ficticios de demostración.
     const val BASE_URL = "http://10.0.2.2:3000/"
 
-    val funcionariosApi: FuncionariosApiService by lazy {
+    private val retrofit: Retrofit by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
             .client(OkHttpClient.Builder()
@@ -20,6 +20,13 @@ object RetrofitClient {
                 .build())
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-            .create(FuncionariosApiService::class.java)
+
+    }
+    val funcionariosApi: FuncionariosApiService by lazy {
+        retrofit.create(FuncionariosApiService::class.java)
+    }
+
+    val chatApi: ChatApi by lazy {
+        retrofit.create(ChatApi::class.java)
     }
 }

@@ -18,8 +18,9 @@ import com.example.gestionclinica.repository.SolicitudCambioRepository
 import com.example.gestionclinica.security.SolicitudesCambios
 import kotlinx.coroutines.launch
 
-class SolicitudCambioViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = SolicitudCambioRepository(AppDatabase.getInstance(application))
+class SolicitudCambioViewModel(application: Application, database: AppDatabase) : AndroidViewModel(application) {
+    constructor(application: Application) : this(application, AppDatabase.getInstance(application))
+    private val repository = SolicitudCambioRepository(database)
     val solicitudes = mutableStateListOf<SolicitudCambioEntity>()
 
     var mensaje by mutableStateOf<String?>(null)
