@@ -1,5 +1,9 @@
 package com.example.gestionclinica.ui.screens
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -52,42 +56,34 @@ fun FuncionariosScreen(
     onAgregar: (() -> Unit)? = null,
     usuario: com.example.gestionclinica.model.Usuario? = null
 ) {
+    var buscar by rememberSaveable { mutableStateOf(viewModel.busqueda.isNotEmpty()) }
     var consultaRemota by rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            ScreenHeader(
+            if (!consultaRemota) ScreenHeader(
                 title = "Funcionarios",
                 subtitle = "CMQ Salud · Gestión documental",
-                onBack = onVolver
+                onBack = onVolver,
+                actions = {
+                    BotonBusqueda(buscar, "Buscar funcionarios") {
+                        buscar = !buscar
+                        if (!buscar) viewModel.limpiarBusqueda()
+                    }
+                }
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
                 FilterChip(selected = !consultaRemota, onClick = { consultaRemota = false }, label = { Text("En este dispositivo") })
                 FilterChip(selected = consultaRemota, onClick = { consultaRemota = true }, label = { Text("Consulta en línea") })
             }
-            OutlinedTextField(
-                value = viewModel.busqueda,
-                onValueChange = { viewModel.cambiarBusqueda(it) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                placeholder = { Text(if (consultaRemota) "Buscar por nombre o rol" else "Buscar por nombre, RUT o cargo") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (viewModel.busqueda.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.limpiarBusqueda() }) {
-                            Icon(Icons.Default.Close, contentDescription = "Limpiar búsqueda")
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = MaterialTheme.shapes.extraLarge
-            )
-
+            if (!consultaRemota && buscar) {
+                CampoBusqueda(viewModel.busqueda, "Buscar por nombre, RUT o cargo",
+                    viewModel::cambiarBusqueda, Modifier.padding(horizontal = 16.dp))
+            }
             Spacer(modifier = Modifier.height(12.dp))
 
             if (consultaRemota) {
-                usuario?.let { ChatPanel(usuario = it, busqueda = viewModel.busqueda) }
+                usuario?.let { ChatPanel(usuario = it, permitirBusqueda = false) }
             } else {
                 val lista = viewModel.funcionariosFiltrados
 
@@ -162,4 +158,24 @@ internal fun FuncionarioCard(funcionario: Funcionario, onClick: (() -> Unit)? = 
                 color = MaterialTheme.colorScheme.primary)
         }
     }
+}
+
+@Composable
+internal fun BotonBusqueda(abierto: Boolean, descripcion: String, cambiar: () -> Unit) {
+    IconButton(onClick = cambiar) {
+        Icon(if (abierto) Icons.Default.Close else Icons.Default.Search,
+            contentDescription = if (abierto) "Cerrar búsqueda" else descripcion)
+    }
+}
+
+@Composable
+internal fun CampoBusqueda(valor: String, pista: String, cambiar: (String) -> Unit,
+                           modifier: Modifier = Modifier) {
+    val foco = remember { FocusRequester() }
+    OutlinedTextField(
+        value = valor, onValueChange = cambiar, singleLine = true,
+        modifier = modifier.fillMaxWidth().focusRequester(foco),
+        placeholder = { Text(pista) }, shape = MaterialTheme.shapes.medium
+    )
+    LaunchedEffect(foco) { foco.requestFocus() }
 }

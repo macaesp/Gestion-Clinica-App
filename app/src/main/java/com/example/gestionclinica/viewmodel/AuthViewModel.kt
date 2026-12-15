@@ -25,6 +25,12 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = AppDatabase.getInstance(application).usuarioDao()
     private val funcionarioDao = AppDatabase.getInstance(application).funcionarioDao()
 
+    private val authRepository = com.example.gestionclinica.repository.AuthRepository(dao)
+    var errorRut by mutableStateOf(false)
+        private set
+    var errorPassword by mutableStateOf(false)
+        private set
+
     var rut by mutableStateOf("")
         private set
 
@@ -65,46 +71,42 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun cambiarRut(valor: String) {
-        rut = valor
+        errorRut = false
+        val limpio = valor.trim().replace(".", "")
+        // Permite pegar un RUT completo con verificador K desde el teclado numérico.
+        rut = if (limpio.matches(Regex("[0-9]{7,8}-[kK]"))) {
+            limpio.dropLast(2) + "K"
+        } else {
+            valor.filter { it in '0'..'9' }
+        }
         errorLogin = null
     }
-
     fun cambiarPassword(valor: String) {
+        errorPassword = false
         password = valor
         errorLogin = null
     }
 
     fun login(onExito: () -> Unit) {
         if (cargando) return
+        errorRut = rut.isBlank()
+        errorPassword = password.isBlank()
+        errorLogin = null
+        if (errorRut || errorPassword) return
 
-        val rutBuscado = normalizarRut(rut)
+        val sinGuion = rut
+        val rutBuscado = if (sinGuion.length >= 2) sinGuion.dropLast(1) + "-" + sinGuion.last() else sinGuion
         val claveIngresada = password
 
         viewModelScope.launch {
             cargando = true
 
             try {
-                val entidad = dao.buscarPorRut(rutBuscado)
-
-                val credencialesOk = withContext(Dispatchers.Default) {
-                    if (entidad != null) {
-                        PasswordHasher.verificar(
-                            claveIngresada,
-                            entidad.salt,
-                            entidad.passwordHash
-                        )
-                    } else {
-                        PasswordHasher.hash(claveIngresada, SAL_FALSA)
-                        false
-                    }
-                }
-
-                if (entidad == null || !credencialesOk) {
-                    errorLogin = "RUT o contraseña incorrectos"
+                val usuario = authRepository.autenticar(rutBuscado, claveIngresada)
+                if (usuario == null) {
+                    errorLogin = "La cuenta o el rol no coincide con los datos de este dispositivo."
                     return@launch
                 }
-
-                val usuario = entidad.toModel()
 
                 if (!usuario.activo) {
                     errorLogin = "Usuario inactivo"
@@ -133,6 +135,16 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 errorLogin = null
                 password = ""
                 onExito()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: retrofit2.HttpException) {
+                errorLogin = when (e.code()) {
+                    401, 403 -> "RUT o contraseña incorrectos, o cuenta inactiva."
+                    429 -> "Demasiados intentos. Espera un minuto y vuelve a intentar."
+                    else -> "El servidor no pudo validar la cuenta. Intenta nuevamente."
+                }
+            } catch (_: java.io.IOException) {
+                errorLogin = "No se pudo conectar al servidor. Revisa la conexión e intenta nuevamente."
             } catch (_: Exception) {
                 errorLogin = "No se pudo iniciar sesión. Intenta nuevamente."
             } finally {
@@ -251,6 +263,8 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     fun logout() {
         usuarioActual = null
         funcionarioActualId = null
+        errorRut = false
+        errorPassword = false
         rut = ""
         password = ""
         errorLogin = null
@@ -259,7 +273,4 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
     private fun normalizarRut(valor: String): String =
         valor.replace(".", "").trim().uppercase()
 
-    private companion object {
-        const val SAL_FALSA = "AAAAAAAAAAAAAAAAAAAAAA=="
-    }
 }

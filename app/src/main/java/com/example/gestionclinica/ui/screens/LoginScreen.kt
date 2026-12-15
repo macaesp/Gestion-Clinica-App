@@ -73,13 +73,19 @@ fun LoginScreen(
         SectionCard(title = "Iniciar sesión") {
             OutlinedTextField(
                 value = authViewModel.rut,
+                enabled = !authViewModel.cargando,
+                isError = authViewModel.errorRut,
+                supportingText = if (authViewModel.errorRut) {
+                    { Text("Ingresa tu RUT") }
+                } else null,
                 onValueChange = { authViewModel.cambiarRut(it) },
                 label = { Text("RUT") },
-                placeholder = { Text("Ej: 11-1") },
+                placeholder = { Text("Ej: 22222222-2") },
+                visualTransformation = com.example.gestionclinica.ui.components.RutVisualTransformation,
                 leadingIcon = { Icon(Icons.Default.Badge, contentDescription = null) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -87,6 +93,11 @@ fun LoginScreen(
 
             OutlinedTextField(
                 value = authViewModel.password,
+                enabled = !authViewModel.cargando,
+                isError = authViewModel.errorPassword,
+                supportingText = if (authViewModel.errorPassword) {
+                    { Text("Ingresa tu contraseña") }
+                } else null,
                 onValueChange = { authViewModel.cambiarPassword(it) },
                 label = { Text("Contraseña") },
                 leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
@@ -133,12 +144,5 @@ fun LoginScreen(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-        // Ayuda solo para la etapa de pruebas: bórrala cuando haya login real.
-        Text(
-            text = "Modo demostración · RUT 11111111-1 · contraseña Demo2026!",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
     }
 }

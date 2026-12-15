@@ -26,6 +26,8 @@ object RetrofitClient {
         retrofit.create(FuncionariosApiService::class.java)
     }
 
+    val authApi: AuthApi by lazy { retrofit.create(AuthApi::class.java) }
+
     val chatApi: ChatApi by lazy {
         retrofit.create(ChatApi::class.java)
     }

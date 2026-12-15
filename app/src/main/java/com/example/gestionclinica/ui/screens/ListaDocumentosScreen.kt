@@ -54,6 +54,7 @@ fun ListaDocumentosScreen(
     funcionarioFiltroId: Int? = null,
     soloFuncionarioId: Int? = null,
     documentosPermitidos: List<Documento>? = null,
+    titulo: String? = null,
     onRegistrar: (() -> Unit)? = null
 ) {
     var filtro by remember { mutableStateOf("Todos") }
@@ -68,20 +69,31 @@ fun ListaDocumentosScreen(
         viewModel.documentosVisibles(soloFuncionarioId)
     }
 
-    val documentosMostrados = if (filtro == "Todos") {
+    var busqueda by remember { mutableStateOf("") }
+    val categoriaActual = if (filtro == "Todos") {
         base
     } else {
         base.filter { it.clasificacion.nombreCategoria() == filtro }
     }
 
+    val documentosMostrados = categoriaActual.filter {
+        busqueda.isBlank() || listOf(it.id.toString(), it.estado, it.clasificacion.nombreCategoria(),
+            it.clasificacion.resumen().orEmpty()).any { dato -> dato.contains(busqueda.trim(), true) }
+    }
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             ScreenHeader(
-                title = if (idFuncionarioFiltro != null) "Mis documentos" else "Documentos",
+                title = titulo ?: if (idFuncionarioFiltro != null) "Mis documentos" else "Documentos",
                 subtitle = "${base.size} registrado(s)",
                 onBack = onVolver
             )
 
+            androidx.compose.material3.OutlinedTextField(
+                value = busqueda, onValueChange = { busqueda = it },
+                placeholder = { Text("Buscar documento") }, singleLine = true,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -102,7 +114,9 @@ fun ListaDocumentosScreen(
                 EmptyState(
                     icon = Icons.Default.Folder,
                     title = "Sin documentos",
-                    message = if (base.isEmpty()) {
+                    message = if (busqueda.isNotBlank()) {
+                        "No hay resultados para esta búsqueda."
+                    } else if (base.isEmpty()) {
                         "Aún no hay documentos registrados."
                     } else {
                         "No hay documentos en la categoría \"$filtro\"."

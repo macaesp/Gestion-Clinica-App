@@ -3,6 +3,7 @@ package com.example.gestionclinica.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -59,6 +60,10 @@ fun HomeScreen(
     onLogout: () -> Unit,
     onVerPerfil: () -> Unit,
     onVerSolicitudes: () -> Unit,
+    porVencer: Int,
+    onPendientes: () -> Unit,
+    onVencimientos: () -> Unit,
+    onAvisos: () -> Unit,
     totalDocumentos: Int = 0,
     documentosPendientes: Int = 0,
     esFuncionario: Boolean = false,
@@ -243,8 +248,12 @@ fun HomeScreen(
                     etiqueta = "Pendientes",
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
+                        .fillMaxHeight().clickable(onClick = onPendientes)
                 )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                androidx.compose.material3.TextButton(onClick = onVencimientos) { Text("Por vencer ($porVencer)") }
+                androidx.compose.material3.TextButton(onClick = onAvisos) { Text("Avisos") }
             }
 
             Spacer(modifier = Modifier.height(24.dp))

@@ -1,5 +1,15 @@
 package com.example.gestionclinica.navigation
 
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.TextButton
+import com.example.gestionclinica.ui.components.ScreenHeader
+import com.example.gestionclinica.model.EspecificacionDocumento
+import com.example.gestionclinica.model.Documento
+import java.util.Calendar
+import java.text.SimpleDateFormat
+import java.util.Locale
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
@@ -74,6 +84,21 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
         )
     }
 
+    fun documentosDelResumen(pendientes: Boolean): List<Documento> {
+        val visibles = viewModel.documentos.filter(puedeVerDocumento)
+        if (pendientes) return visibles.filter { it.estado == "Pendiente" }
+        val formato = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { isLenient = false }
+        val calendario = Calendar.getInstance()
+        val hoy = formato.format(calendario.time)
+        calendario.add(Calendar.DAY_OF_YEAR, 30)
+        val limite = formato.format(calendario.time)
+        return visibles.filter { doc ->
+            val fin = (doc.clasificacion as? EspecificacionDocumento.Permiso)?.fechaFin
+            doc.estado == "Vigente" && fin != null && fin in hoy..limite &&
+                runCatching { formato.format(formato.parse(fin)!!) == fin }.getOrDefault(false)
+        }
+    }
+
     val destinos = buildList {
         add(DestinoInferior("home", "Inicio", Icons.Default.Home))
         add(DestinoInferior("mensajes", "Mensajes", Icons.AutoMirrored.Filled.Chat))
@@ -86,6 +111,7 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
             add(DestinoInferior("documentos", "Documentos", Icons.Default.Folder))
         }
 
+        if (esFuncionario) add(DestinoInferior("perfil", "Perfil", Icons.Default.Person))
         if (rol.puedeVerAuditoria()) {
             add(DestinoInferior("trazabilidad", "Auditoría", Icons.Default.Security))
         }
@@ -124,7 +150,7 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
                                 Icon(destino.icono, contentDescription = null)
                             },
                             label = {
-                                Text(destino.etiqueta)
+                                Text(destino.etiqueta, style = MaterialTheme.typography.labelSmall)
                             },
                             colors = NavigationBarItemDefaults.colors(
                                 indicatorColor = MaterialTheme.colorScheme.primaryContainer,
@@ -186,15 +212,43 @@ fun AppNavigation(viewModel: DocumentoViewModel) {
                     },
                     onVerPerfil = { navController.navigate("perfil") },
                     onVerSolicitudes = { navController.navigate("solicitudesCambio") },
-                    totalDocumentos =
-                        viewModel.documentosVisibles(funcionarioIdPermitido).size,
-                    documentosPendientes =
-                        viewModel.documentosVisibles(funcionarioIdPermitido)
-                            .count { it.estado == "Pendiente" },
+                    totalDocumentos = viewModel.documentos.count(puedeVerDocumento),
+                    porVencer = documentosDelResumen(false).size,
+                    documentosPendientes = documentosDelResumen(true).size,
+                    onPendientes = { navController.navigate("pendientes") },
+                    onVencimientos = { navController.navigate("vencimientos") },
+                    onAvisos = { navController.navigate("avisos") },
                     esFuncionario = esFuncionario
                 )
             }
 
+            composable("avisos") {
+                Column {
+                    ScreenHeader("Avisos", onBack = { navController.popBackStack() })
+                    TextButton({ navController.navigate("pendientes") }, Modifier.fillMaxWidth()) {
+                        Text("Documentos pendientes · ${documentosDelResumen(true).size}")
+                    }
+                    TextButton({ navController.navigate("vencimientos") }, Modifier.fillMaxWidth()) {
+                        Text("Permisos que vencen en 30 días · ${documentosDelResumen(false).size}")
+                    }
+                }
+            }
+            listOf("pendientes", "vencimientos").forEach { ruta ->
+                composable(ruta) {
+                    ListaDocumentosScreen(
+                        viewModel = viewModel,
+                        titulo = if (ruta == "pendientes") "Pendientes" else "Permisos por vencer",
+                        documentosPermitidos = documentosDelResumen(ruta == "pendientes"),
+                        onVolver = { navController.popBackStack() },
+                        onDocumentoClick = { doc ->
+                            if (puedeVerDocumento(doc)) {
+                                viewModel.seleccionarDocumento(doc)
+                                navController.navigate("detalle")
+                            }
+                        }
+                    )
+                }
+            }
             composable("mensajes") {
                 usuarioAutenticado?.let { ChatPanel(usuario = it) }
             }
