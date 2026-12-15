@@ -88,6 +88,25 @@ fun rememberEscanerDocumento(
     }
 }
 
+@Composable
+fun rememberSelectorPdf(
+    onArchivoSeleccionado: (String) -> Unit,
+    onError: (String) -> Unit
+): () -> Unit {
+    val context = LocalContext.current
+    val resultadoActual = rememberUpdatedState(onArchivoSeleccionado)
+    val errorActual = rememberUpdatedState(onError)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        try {
+            resultadoActual.value(copiarAAlmacenamientoInterno(context, uri, "${System.currentTimeMillis()}_adjunto.pdf"))
+        } catch (_: Exception) {
+            errorActual.value("No se pudo adjuntar el PDF seleccionado.")
+        }
+    }
+    return { launcher.launch(arrayOf("application/pdf")) }
+}
+
 private fun copiarAAlmacenamientoInterno(context: Context, origen: Uri, nombre: String): String {
     val carpeta = File(context.filesDir, "escaneos").apply { mkdirs() }
     val destino = File(carpeta, nombre)

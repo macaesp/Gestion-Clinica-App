@@ -37,6 +37,7 @@ import com.example.gestionclinica.ui.components.MiniaturasPaginas
 import com.example.gestionclinica.ui.components.ScreenHeader
 import com.example.gestionclinica.ui.components.SectionCard
 import com.example.gestionclinica.ui.components.rememberEscanerDocumento
+import com.example.gestionclinica.ui.components.rememberSelectorPdf
 import com.example.gestionclinica.model.Documento
 import com.example.gestionclinica.viewmodel.DocumentoViewModel
 
@@ -76,6 +77,10 @@ fun RegistroDocumentoScreen(
             errorEscaner = null
             viewModel.establecerEscaneo(paginas, pdf)
         },
+        onError = { errorEscaner = it }
+    )
+    val seleccionarPdf = rememberSelectorPdf(
+        onArchivoSeleccionado = { ruta -> viewModel.establecerEscaneo(emptyList(), ruta) },
         onError = { errorEscaner = it }
     )
 
@@ -164,7 +169,7 @@ fun RegistroDocumentoScreen(
             }
 
             SectionCard(title = "Documento escaneado") {
-                if (viewModel.paginasEscaneadas.isEmpty()) {
+                if (viewModel.paginasEscaneadas.isEmpty() && viewModel.pdfEscaneado == null) {
                     Text(
                         text = "Digitaliza el documento con la cámara. Los bordes se recortan y la imagen se mejora automáticamente.",
                         style = MaterialTheme.typography.bodyMedium,
@@ -182,11 +187,19 @@ fun RegistroDocumentoScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Escanear documento")
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(onClick = seleccionarPdf, modifier = Modifier.fillMaxWidth()) {
+                        Text("Adjuntar PDF existente")
+                    }
                 } else {
-                    MiniaturasPaginas(paginas = viewModel.paginasEscaneadas)
+                    if (viewModel.paginasEscaneadas.isNotEmpty()) {
+                        MiniaturasPaginas(paginas = viewModel.paginasEscaneadas)
+                    } else {
+                        Text("PDF adjunto desde el dispositivo")
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "${viewModel.paginasEscaneadas.size} página(s) escaneada(s)",
+                        text = if (viewModel.paginasEscaneadas.isEmpty()) "Archivo PDF adjunto" else "${viewModel.paginasEscaneadas.size} página(s) escaneada(s)",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

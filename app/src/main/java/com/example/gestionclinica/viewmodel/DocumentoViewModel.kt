@@ -294,6 +294,15 @@ class DocumentoViewModel(application: Application, database: AppDatabase) : Andr
                 errorGuardado = "La fecha de término debe tener formato YYYY-MM-DD"
                 return false
             }
+            if (fechaInicio.isNotBlank() && fechaFin.isNotBlank() && fechaFin < fechaInicio) {
+                errorGuardado = "La fecha de término no puede ser anterior a la fecha de inicio"
+                return false
+            }
+        }
+
+        if (tipo == "Capacitacion" && (cantidadHoras.toIntOrNull() ?: 0) <= 0) {
+            errorGuardado = "Las horas de capacitación deben ser mayores que cero"
+            return false
         }
 
         val especificacion = when (tipo) {
