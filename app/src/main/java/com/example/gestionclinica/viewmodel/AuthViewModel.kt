@@ -199,8 +199,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                     PasswordHasher.hash(clave, sal)
                 }
 
-                dao.insertar(
-                    UsuarioEntity(
+                val cuenta = UsuarioEntity(
                         id = 0,
                         nombre = nombreLimpio,
                         rut = rutLimpio,
@@ -210,7 +209,12 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                         salt = sal,
                         centroAsignado = centroAsignado
                     )
-                )
+                dao.insertar(cuenta)
+                try {
+                    authRepository.sincronizar(cuenta)
+                } catch (_: Exception) {
+                    mensajeGestionUsuarios = "Cuenta creada localmente, pero no se pudo sincronizar con Spring Boot."
+                }
 
                 cargarUsuarios()
                 onResultado(null)

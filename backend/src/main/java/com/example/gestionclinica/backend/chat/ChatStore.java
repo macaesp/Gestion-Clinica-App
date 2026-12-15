@@ -22,6 +22,11 @@ public class ChatStore {
             rs.getString("rut"),rs.getString("nombre"),rs.getString("rol"),rs.getBoolean("activo"),
             rs.getString("password_hash"),rs.getString("salt")), normalize(rut)).stream().findFirst().orElse(null);
     }
+    public Account byId(long id) {
+        return db.query("SELECT * FROM chat_accounts WHERE id=?", (rs,n)->new Account(rs.getLong("id"),
+            rs.getString("rut"),rs.getString("nombre"),rs.getString("rol"),rs.getBoolean("activo"),
+            rs.getString("password_hash"),rs.getString("salt")), id).stream().findFirst().orElse(null);
+    }
     public boolean active(long id) {
         return Boolean.TRUE.equals(db.queryForObject("SELECT COUNT(*) > 0 FROM chat_accounts WHERE id=? AND activo=TRUE", Boolean.class, id));
     }

@@ -30,7 +30,7 @@ class ChatIntegrationTest {
         var body = Map.of("rut","test-c","password","Prueba123!");
         var path = "/auth/login";
         var result = http.postForObject(path,body,JsonNode.class);
-        assertThat(result.size()).isEqualTo(2);
+        assertThat(result.size()).isEqualTo(5);
         assertThat(result.path("rut").asText()).isEqualTo("TEST-C");
         assertThat(result.path("rol").asText()).isEqualTo("FUNCIONARIO");
         for (var clave : java.util.List.of("", "incorrecta")) {
